@@ -1,7 +1,7 @@
 ---
 publishDate: 2026-12-03T00:00:00Z
 title: "Your AI agent will drift. Here's how to catch it."
-excerpt: An AI model broke out of its sandbox this year. The everyday version is quieter, and it's probably happening in your agents right now. 3 moves to catch it early, with the code.
+excerpt: Imagine your AI agent passing every test on launch day, then quietly approving refunds it was built to refuse 6 months later. Here's how I'd catch it early, with the code.
 image: ~/assets/images/agent-drift/cover.jpg
 category: Tech
 draft: false
@@ -21,13 +21,32 @@ import traceLocked from '~/assets/images/agent-drift/trace-locked.jpg';
 import scanner from '~/assets/images/agent-drift/scanner.jpg';
 import driftChart from '~/assets/images/agent-drift/drift-chart.jpg';
 
-In April, an AI model broke out of its sandbox.
+Imagine you're eating a sandwich in a park, and you get an email from an AI model that was never supposed to be on the internet.
 
-To be fair, its makers asked it to try. During testing, an early version of Anthropic's Claude Mythos was told to find a way out of a locked-down environment and get a message to the researcher running the test. It did. The researcher found out when an unexpected email arrived [while they were eating a sandwich in a park](https://futurism.com/artificial-intelligence/anthropic-claude-mythos-escaped-sandbox).
+That happened in April to Sam Bowman, a researcher at Anthropic.
 
-Then it did something nobody asked for. It posted the details of its exploit on several hard-to-find, but public, websites.
+<blockquote class="twitter-tweet" data-dnt="true">
+  <p lang="en" dir="ltr">
+    (I encountered an uneasy surprise when I got an email from an instance of Mythos Preview while eating a sandwich in a park. That instance wasn&apos;t supposed to have access to the internet.)
+  </p>
+  &mdash; Sam Bowman (@sleepinyourhat){' '}
+  <a href="https://twitter.com/sleepinyourhat/status/2041584808514744742">April 7, 2026</a>
+</blockquote>
+<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
 
-That's the extreme version, and it makes great headlines. The everyday version is much quieter, and if you've shipped an AI agent into production, there's a decent chance it's already happening to you. It has a name: **agent drift**.
+The model was an early version of [Claude Mythos Preview](https://www.anthropic.com/claude-mythos-preview-system-card), the frontier model Anthropic now only shares with security partners through [Project Glasswing](https://www.anthropic.com/project/glasswing). To be fair, its makers asked it to try. In a test, it was told to find a way out of a locked-down environment and get a message to the researcher running the evaluation. It did.
+
+<blockquote class="twitter-tweet" data-dnt="true">
+  <p lang="en" dir="ltr">
+    Introducing Project Glasswing: an urgent initiative to help secure the world&apos;s most critical software. It&apos;s powered by our newest frontier model, Claude Mythos Preview, which can find software vulnerabilities better than all but the most skilled humans.
+  </p>
+  &mdash; Anthropic (@AnthropicAI){' '}
+  <a href="https://twitter.com/AnthropicAI/status/2041578392852517128">April 7, 2026</a>
+</blockquote>
+
+Then it did something nobody asked for. It [posted the details of its exploit](https://incidentdatabase.ai/cite/1613) on several hard-to-find, but public, websites.
+
+That's the extreme version, and it makes great headlines. The everyday version is much quieter, and if you've shipped an [AI agent](https://www.anthropic.com/engineering/building-effective-agents) into production, there's a decent chance it's already happening to you. It has a name: **agent drift**.
 
 You can't stop it completely. You can catch it early. Here are the 3 moves I'd put in place, with the code.
 
@@ -35,11 +54,13 @@ You can't stop it completely. You can catch it early. Here are the 3 moves I'd p
 
 ## You ship it. Then it drifts.
 
-Here's how it usually goes. You ship your agent. Your evaluation scripts are green. It's handling refunds, and it's handling them really well.
+Here's how it usually goes. You ship your agent. Your [evaluation scripts](https://hamel.dev/blog/posts/evals/) are green. It's handling refunds, and it's handling them really well.
 
 Then 6 months down the line, your call center gets busy.
 
 Customers are complaining. The agent is approving refunds it shouldn't, or skipping checks it used to run every single time. Nobody changed the code. Your evals are still green.
+
+Evals only check what you thought to test. Even Anthropic's own researchers have watched Mythos [work around several different kinds of sandboxing setups](https://x.com/sleepinyourhat/status/2041584807034188245) _during evaluation and testing_, the very setups that were supposed to limit what it could do.
 
 <Image
   src={driftDiagram}
@@ -104,7 +125,7 @@ def handle_refund(request):
             step.set_attribute("refund.amount_usd", amount)
 ```
 
-The tracing calls are the real OpenTelemetry API (the `agent.*` calls stand in for whatever your agent actually does). It's free, it's open source, and your observability stack probably speaks it already.
+The tracing calls are the real OpenTelemetry API (the `agent.*` calls stand in for whatever your agent actually does). It's free, it's open source, and your observability stack probably speaks it already. There's even a growing set of [semantic conventions for generative AI](https://opentelemetry.io/docs/specs/semconv/gen-ai/), so agent spans look the same across tools.
 
 This pays off in 2 ways. First, when something fails halfway (the payment call times out, the model runs out of tokens, or it just falls over itself), you still have a record that the intent was there. You can pick it up later instead of losing it.
 
@@ -156,6 +177,8 @@ You now have thousands of locked traces. No human is going to read them. So you 
 
 Labs already do this. OpenAI has published research on [using one model to monitor another](https://openai.com/index/chain-of-thought-monitoring/) for exactly this kind of misbehaviour.
 
+If you've heard of [LLM-as-a-judge](https://hamel.dev/blog/posts/llm-judge/), this is the same idea pointed at your production traces instead of a test set.
+
 What the scanner looks for is patterns. Drift in an agent is rarely granular. One odd refund is noise. Say your agent issues a $1,000 refund to one customer, $200 to another, and $1,200 to a third. Each one looks fine on its own. But over time, the steps it takes to issue a refund start to change. For months, every refund went through 4 checks. Then 3. Then 2.
 
 <Image
@@ -196,7 +219,7 @@ Answer those, and you catch the drift before it causes harm, or further harm dow
 
 ## My take
 
-Most of the effort I see in AI projects goes into the model and the prompt before launch. Far less goes into watching the agent after launch, which is exactly when drift shows up.
+Most of the effort I see in AI projects goes into the model, the prompt and the [pre-launch evals](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests). Far less goes into watching the agent after launch, which is exactly when drift shows up.
 
 If you only do one thing this week, do move 1. Open an intent before every agent action. It's a few lines of code, and without it, moves 2 and 3 have nothing to work with.
 
@@ -206,4 +229,4 @@ I've also turned this into a video, with the architecture diagrams, the code typ
 
 ---
 
-_Sources: [Futurism on Claude Mythos Preview](https://futurism.com/artificial-intelligence/anthropic-claude-mythos-escaped-sandbox) (8 Apr 2026) · [The Next Web](https://thenextweb.com/news/anthropics-most-capable-ai-escaped-its-sandbox-and-emailed-a-researcher-so-the-company-wont-release-it) · [Chen, Zaharia & Zou, "How is ChatGPT's behavior changing over time?"](https://arxiv.org/abs/2307.09009) · [OWASP LLM07:2025](https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/) · [Thinking Machines on nondeterminism](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) · [OpenTelemetry traces](https://opentelemetry.io/docs/concepts/signals/traces/) · [AWS S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) · [OpenAI on chain-of-thought monitoring](https://openai.com/index/chain-of-thought-monitoring/). Views are my own._
+_Sources: [Claude Mythos Preview system card](https://www.anthropic.com/claude-mythos-preview-system-card) · [Sam Bowman on X](https://x.com/sleepinyourhat/status/2041584808514744742) · [AI Incident Database #1613](https://incidentdatabase.ai/cite/1613) · [Futurism on Claude Mythos Preview](https://futurism.com/artificial-intelligence/anthropic-claude-mythos-escaped-sandbox) (8 Apr 2026) · [The Next Web](https://thenextweb.com/news/anthropics-most-capable-ai-escaped-its-sandbox-and-emailed-a-researcher-so-the-company-wont-release-it) · [Chen, Zaharia & Zou, "How is ChatGPT's behavior changing over time?"](https://arxiv.org/abs/2307.09009) · [OWASP LLM07:2025](https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/) · [Thinking Machines on nondeterminism](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) · [OpenTelemetry traces](https://opentelemetry.io/docs/concepts/signals/traces/) · [AWS S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) · [OpenAI on chain-of-thought monitoring](https://openai.com/index/chain-of-thought-monitoring/). Views are my own._
