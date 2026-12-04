@@ -32,6 +32,20 @@ export const skills: AgentSkill[] = [
     },
   },
   {
+    slug: 'portal-ux-check',
+    name: 'Portal UX Check',
+    skillName: 'portal-ux-check',
+    tagline: 'Checks your portal screens against 40 usability rules learned with cashiers on cheap phones in rural Malawi.',
+    proof: 'On a real loans portal it found the status column 8th of 9, and a "today" that was yesterday between midnight and 2am.',
+    repo: 'https://github.com/liwoo/portal-ux-check',
+    install: 'npx skills add liwoo/portal-ux-check',
+    ask: 'Run a portal UX check on this branch.',
+    image: {
+      src: '~/assets/images/skills/portal-ux-check.jpg',
+      alt: 'A portal UX check report for a loans grid: status-tinted rows and the 3 findings to fix first',
+    },
+  },
+  {
     slug: 'truescreen',
     name: 'truescreen',
     skillName: 'software-reveal-video',
