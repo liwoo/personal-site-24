@@ -9,7 +9,7 @@ tags:
   - javascript
   - wasm
 metadata:
-  canonical: https://chienda.com/7-javascript-alternatives-2021
+  canonical: https://www.chienda.com/7-javascript-alternatives-2021
 ---
 On the other hand, it's a  [chaotic cacophony](https://medium.com/@ericclemmons/javascript-fatigue-48d4011b6fc4)  of tools that emerge at a rate of one every time you read through this article.  And a lot of folks simply cannot keep up.
 

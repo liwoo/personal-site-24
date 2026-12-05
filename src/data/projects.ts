@@ -146,7 +146,7 @@ export const projects: Project[] = [
       job: 'Marketing Manager',
       image: {
         src: 'https://minio-api.dartsmw.com/chienda.com/lindani.jpg',
-        alt: 'Linda Simwaka',
+        alt: 'Lindani Simwaka',
       },
       company: 'Centenary Bank',
       testimony:

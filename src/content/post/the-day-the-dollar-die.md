@@ -9,7 +9,7 @@ tags:
   - blockchain
   - cryptocurrency
 metadata:
-  canonical: https://chienda.com/the-day-the-dollar-die
+  canonical: https://www.chienda.com/the-day-the-dollar-die
 ---
 It quickly became clear that the traditional financial systems were all stacked together like a flimsy house of cards.  And there were reaching a tipping point. Complexities in modern-day macroeconomics could not keep up with the overly simplified global financial architecture designed after the First World War. 
 

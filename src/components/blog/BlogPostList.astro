@@ -9,7 +9,7 @@
  */
 import type { Post } from '~/types';
 import { getPermalink } from '~/utils/permalinks';
-import { getFormattedDate } from '~/utils/utils';
+import { getFormattedDate, toIsoDate } from '~/utils/utils';
 
 export interface Props {
   posts: Post[];
@@ -19,7 +19,6 @@ export interface Props {
 }
 
 const { posts, showCategory = true, class: className } = Astro.props;
-const isoDate = (d: Date) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d));
 ---
 
 <ul class:list={['glass rounded-xl divide-y divide-gray-500/15 overflow-hidden', className]}>
@@ -31,7 +30,7 @@ const isoDate = (d: Date) => (d instanceof Date ? d.toISOString().slice(0, 10) :
           class="group flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-6 px-4 sm:px-6 py-4 transition-colors hover:bg-[rgb(216_145_33/0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
           data-astro-prefetch
         >
-          <time datetime={isoDate(post.publishDate)} class="text-xs text-muted shrink-0 sm:w-32 tabular-nums">
+          <time datetime={toIsoDate(post.publishDate)} class="text-xs text-muted shrink-0 sm:w-32 tabular-nums">
             {getFormattedDate(post.publishDate)}
           </time>
           <span class="flex-1 min-w-0 font-semibold text-default group-hover:text-primary transition-colors leading-snug">

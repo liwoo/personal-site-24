@@ -1,6 +1,6 @@
 {
   "name": "@onwidget/astrowind",
-  "description": "Jeremiah Chienda's personal blog, based on AstroWind: A free template using Astro 3.0 and Tailwind CSS.",
+  "description": "Jeremiah Chienda's personal blog, based on AstroWind: A free template using Astro 7 and Tailwind CSS.",
   "version": "1.0.0-beta.12",
   "private": true,
   "scripts": {

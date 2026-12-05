@@ -1,14 +1,14 @@
 ---
 publishDate: 2019-08-07T00:00:00Z
-title: Trust me, your site is not complete - Here's why you need to re-write if for Accessibility
-excerpt: While accessibility is a broad topic on its own, the good news is that by adhering to Semantic HTML, you can start being accessible today.  Here's a few heuristic I use everyday that help me write more semantic HTML
+title: Trust me, your site is not complete - Here's why you need to re-write it for Accessibility
+excerpt: While accessibility is a broad topic on its own, the good news is that by adhering to Semantic HTML, you can start being accessible today.  Here's a few heuristics I use everyday that help me write more semantic HTML
 category: Tech
 tags:
   - frontend
   - accessibility
   - html
 metadata:
-  canonical: https://chienda.com/6-accessibility-hacks
+  canonical: https://www.chienda.com/6-accessibility-hacks
 ---
 From its [inception](https://home.cern/science/computing/birth-web/short-history-web), the web was designed for humans, not machines. It was crafted with the idea that everyone, including those with visual impairments, should be able to access and consume information freely. This ethos was evident in the rich and descriptive markup that the [HTML specification](https://html.spec.whatwg.org/) provided.
 
@@ -34,7 +34,7 @@ Here's why accessibility should be more than just a buzzword to you:
 
 5. **SEO Benefits:** Search engines love accessible websites. Proper use of headings, alt text for images, and semantic HTML can [boost your site's SEO](https://seo.co/semantic-html/), making it easier for people to find your content.
 
-While accessibility is a broad topic on its own, the good news is that by adhering to Semantic HTML, you can start being accessible today.  Here's a few heuristic I use everyday that help me write more semantic HTML:
+While accessibility is a broad topic on its own, the good news is that by adhering to Semantic HTML, you can start being accessible today.  Here's a few heuristics I use everyday that help me write more semantic HTML:
 
 ## 1. **Nav for Building Navbars**
 

@@ -1,6 +1,5 @@
 ---
 import merge from 'lodash.merge';
-import { AstroSeo } from '@astrolib/seo';
 
 import type { Props as AstroSeoProps } from '@astrolib/seo';
 
@@ -17,23 +16,25 @@ export interface Props extends MetaData {
 const {
   title,
   ignoreTitleTemplate = false,
-  canonical = String(getCanonical(String(Astro.url.pathname))),
+  canonical: canonicalInput,
   robots = {},
   description,
   openGraph = {},
   twitter = {},
 } = Astro.props;
 
+const defaultCanonical = String(getCanonical(String(Astro.url.pathname)));
+
 const seoProps: AstroSeoProps = merge(
   {
     title: '',
     titleTemplate: '%s',
-    canonical: canonical,
+    canonical: defaultCanonical,
     noindex: true,
     nofollow: true,
     description: undefined,
     openGraph: {
-      url: canonical,
+      url: defaultCanonical,
       site_name: SITE?.name,
       images: [],
       locale: I18N?.language || 'en',
@@ -55,14 +56,69 @@ const seoProps: AstroSeoProps = merge(
   {
     title: title,
     titleTemplate: ignoreTitleTemplate ? '%s' : undefined,
-    canonical: canonical,
+    canonical: canonicalInput === null ? undefined : canonicalInput,
     noindex: typeof robots?.index !== 'undefined' ? !robots.index : undefined,
     nofollow: typeof robots?.follow !== 'undefined' ? !robots.follow : undefined,
     description: description,
-    openGraph: { url: canonical, ...openGraph },
+    openGraph: {
+      url: canonicalInput === null ? undefined : canonicalInput || defaultCanonical,
+      ...openGraph,
+    },
     twitter: twitter,
   }
 );
+
+// lodash.merge combines image arrays by index, so a page image would keep the
+// default image's width and height. A page that supplies images owns them.
+if (openGraph?.images?.length && seoProps.openGraph) {
+  seoProps.openGraph.images = openGraph.images;
+}
+
+// A missing URL must not be declared as its own canonical (or og:url).
+if (canonicalInput === null) {
+  seoProps.canonical = undefined;
+  if (seoProps.openGraph) seoProps.openGraph.url = undefined;
+}
+
+const og = await adaptOpenGraphImages(seoProps.openGraph, Astro.site);
+const formattedTitle = seoProps.title
+  ? seoProps.titleTemplate
+    ? seoProps.titleTemplate.replace('%s', seoProps.title)
+    : seoProps.title
+  : '';
+
+const robotsDirectives: string[] = [];
+if (typeof seoProps.noindex !== 'undefined') robotsDirectives.push(seoProps.noindex ? 'noindex' : 'index');
+if (typeof seoProps.nofollow !== 'undefined') robotsDirectives.push(seoProps.nofollow ? 'nofollow' : 'follow');
+const robotsContent = robotsDirectives.join(',');
+const canonicalHref = typeof seoProps.canonical === 'string' && seoProps.canonical ? seoProps.canonical : undefined;
+const ogTitle = og?.title || seoProps.title;
+const ogDescription = og?.description || seoProps.description;
+const tw = seoProps.twitter;
 ---
 
-<AstroSeo {...{ ...seoProps, openGraph: await adaptOpenGraphImages(seoProps?.openGraph, Astro.site) }} />
+{formattedTitle && <title>{formattedTitle}</title>}
+{seoProps.description && <meta name="description" content={seoProps.description} />}
+{robotsContent && <meta name="robots" content={robotsContent} />}
+{canonicalHref && <link rel="canonical" href={canonicalHref} />}
+{ogTitle && <meta property="og:title" content={ogTitle} />}
+{ogDescription && <meta property="og:description" content={ogDescription} />}
+{og?.url && <meta property="og:url" content={og.url} />}
+{og?.type && <meta property="og:type" content={og.type} />}
+{
+  og?.images?.map((image) =>
+    image?.url ? (
+      <>
+        <meta property="og:image" content={image.url} />
+        {image.alt && <meta property="og:image:alt" content={image.alt} />}
+        {image.width ? <meta property="og:image:width" content={String(image.width)} /> : null}
+        {image.height ? <meta property="og:image:height" content={String(image.height)} /> : null}
+      </>
+    ) : null
+  )
+}
+{og?.locale && <meta property="og:locale" content={og.locale} />}
+{og?.site_name && <meta property="og:site_name" content={og.site_name} />}
+{tw?.cardType && <meta name="twitter:card" content={tw.cardType} />}
+{tw?.site && <meta name="twitter:site" content={tw.site} />}
+{tw?.handle && <meta name="twitter:creator" content={tw.handle} />}

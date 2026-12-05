@@ -8,10 +8,10 @@ tags:
   - career
   - ai
 metadata:
-  canonical: https://chienda.com/accidental-ai-engineer
+  canonical: https://www.chienda.com/accidental-ai-engineer
 ---
 
-> This article is part of a series on Natural Language Processing, which I've compiled as part of my learning from [insert book here]. You can find the rest of the series [here](https://chienda.com/tags/nlp).
+> This article is part of a series on Natural Language Processing, which I've compiled as part of my learning from [insert book here]. You can find the rest of the series [here](https://www.chienda.com/tags/nlp).
 
 So: "To SSR or to CSR?". That seems to be the question. But wait, how did we even get here? What's the difference between Server-Side Rendering (SSR) and Client-Side Rendering (CSR)? And why should you even care?
 

@@ -11,6 +11,14 @@ const formatter: Intl.DateTimeFormat =
 
 export const getFormattedDate = (date: Date): string => (date ? formatter.format(date) : '');
 
+/** Calendar date for `<time datetime>`, stable in UTC so a midnight timestamp doesn't shift a day. */
+export const toIsoDate = (date: Date | string | number | undefined | null): string => {
+  if (!date) return '';
+  const parsed = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return parsed.toISOString().slice(0, 10);
+};
+
 export const trim = (str = '', ch?: string) => {
   let start = 0,
     end = str.length || 0;

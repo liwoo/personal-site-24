@@ -9,7 +9,7 @@ tags:
   - beginner
   - career
 metadata:
-  canonical: https://chienda.com/top-5-tech-2021
+  canonical: https://www.chienda.com/top-5-tech-2021
 ---
 Happy (Belated) New Year!
 

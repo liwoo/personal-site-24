@@ -5,7 +5,7 @@ import HomeArticles from '~/components/widgets/HomeArticles.astro';
 import Button from '~/components/ui/Button.astro';
 import { getHomePermalink } from '~/utils/permalinks';
 
-const metadata = { title: 'Page not found', robots: { index: false } };
+const metadata = { title: 'Page not found', robots: { index: false }, canonical: null };
 
 const dev = {
   front: [
