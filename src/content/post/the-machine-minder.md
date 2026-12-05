@@ -9,7 +9,7 @@ tags:
   - ai
   - personal
 metadata:
-  canonical: https://chienda.com/the-machine-minder
+  canonical: https://www.chienda.com/the-machine-minder
 ---
 
 My father has been a printer throughout his adult life. Because of him, I now intuitively understand interesting concepts like [desktop publishing](https://www.computerhistory.org/revolution/personal-computers/17/306), [CMYK](https://www.figma.com/resource-library/what-is-cmyk/), [colour theory](https://99designs.com/blog/tips/the-7-step-guide-to-understanding-color-theory/), and why black is never really represented naturally in the environment. But I digress.

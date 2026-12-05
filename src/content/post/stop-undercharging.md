@@ -9,7 +9,7 @@ tags:
   - finances
   - career
 metadata:
-  canonical: https://chienda.com/stop-undercharging
+  canonical: https://www.chienda.com/stop-undercharging
 ---
 I remember my early days of freelancing. A [Malawi-stock-exchange-listed](https://www.mse.co.mw/) client was looking for a [USSD application](https://wizaj.medium.com/how-a-20-year-old-mobile-technology-protocol-is-revolutionising-africa-with-numbers-744a52cbea92). "How much?" they asked. And like a rabbit in the headlights, I was frozen, calculating numbers in my head as if I was trying to solve a Rubik's Cube blindfolded.
 

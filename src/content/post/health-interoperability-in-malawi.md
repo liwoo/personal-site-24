@@ -9,7 +9,7 @@ tags:
   - malawi
   - open-hie
 metadata:
-  canonical: https://chienda.com/health-interoperability-in-malawi
+  canonical: https://www.chienda.com/health-interoperability-in-malawi
 ---
 > Zatheka! Zathka man, exclaimed an enthralled Blessings, his broad yet warm smile beaming all the way to the cool springs in Misuku Hills.
 

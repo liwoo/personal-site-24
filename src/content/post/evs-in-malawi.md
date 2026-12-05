@@ -10,7 +10,7 @@ tags:
   - africa
   - tech
 metadata:
-  canonical: https://chienda.com/evs-in-malawi
+  canonical: https://www.chienda.com/evs-in-malawi
 ---
 
 Electric Vehicles: to some,

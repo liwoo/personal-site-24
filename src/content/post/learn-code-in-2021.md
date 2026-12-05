@@ -1,7 +1,7 @@
 ---
 publishDate: 2021-01-14T00:00:00Z
 title: Five Reasons why it's not too late to learn coding in 2021
-excerpt: I get a log of people asking me if it's too late to learn coding. The answer is always unequivocally no. Here are five reasons why.
+excerpt: I get a lot of people asking me if it's too late to learn coding. The answer is always unequivocally no. Here are five reasons why.
 image: https://minio-api.dartsmw.com/chienda.com/learn-coding.jpg
 category: General
 tags:
@@ -9,7 +9,7 @@ tags:
   - tech
   - career
 metadata:
-  canonical: https://chienda.com/learn-code-in-2021
+  canonical: https://www.chienda.com/learn-code-in-2021
 ---
 >Liwu, can I start a coding career in 2021?  And from the title of this article, you might have probably guessed my answer to this: heck yes!
 

@@ -2,7 +2,7 @@
 
 > The Interactive Portfolio of Jeremiah Chienda
 
-Welcome to my personal website, where I showcase my [Portfolio](https://chienda.com/portfolio) and [Blog](https://chienda.com/blog). Feel free to reach out to me on [jeremiah@chienda.com](mailt://jeremiah@chienda.com) or raise an issue/PR on this repo if you have any questions or suggestions. 
+Welcome to my personal website, where I showcase my [Portfolio](https://www.chienda.com/projects) and [Blog](https://www.chienda.com/blog). Feel free to reach out to me on [jeremiah@chienda.com](mailto:jeremiah@chienda.com) or raise an issue/PR on this repo if you have any questions or suggestions. 
 
 <img src="https://raw.githubusercontent.com/onwidget/.github/main/resources/astrowind/lighthouse-score.png" align="right"
      alt="AstroWind Lighthouse Score" width="100" height="358">
@@ -38,8 +38,9 @@ To get started with development on Chienda.com:
 
 1. **Clone the Repository**
    ```bash
-   git clone https://github.com/jeremiahchienda/chienda-portfolio.git
-   cd chienda-portfolio
+   git clone https://github.com/liwoo/personal-site-24.git
+   cd personal-site-24
+   ```
 
 2. **Install Dependencies**
    ```bash

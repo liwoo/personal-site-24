@@ -226,10 +226,51 @@ export const astroAsseetsOptimizer: ImagesOptimizer = async (image, breakpoints)
   );
 };
 
+// Multi-megabyte PNGs on hosts unpic does not know. Astro fetches these at
+// build time and emits WebP. Other remote images stay as they are.
+const HEAVY_REMOTE_IMAGES = [
+  'Gemini_Generated_Image_cgaca7cgaca7cgac.png',
+  'irembo-agents.png',
+  'ai-engineering-irembo.png',
+  'political-rag.png',
+];
+
+const optimizeHeavyRemote = async (
+  image: string,
+  breakpoints: number[],
+  width?: number,
+  height?: number
+) => {
+  return Promise.all(
+    breakpoints.map(async (w: number) => {
+      const h = width && height ? computeHeight(w, width / height) : height;
+      const optimized = await getImage({
+        src: image,
+        width: w,
+        ...(h ? { height: h } : {}),
+        format: 'webp',
+      });
+      return {
+        src: optimized.src,
+        width: w,
+      };
+    })
+  );
+};
+
 /* ** */
 export const unpicOptimizer: ImagesOptimizer = async (image, breakpoints, width, height) => {
   if (!image || typeof image !== 'string') {
     return [];
+  }
+
+  if (HEAVY_REMOTE_IMAGES.some((name) => image.includes(name))) {
+    try {
+      return await optimizeHeavyRemote(image, breakpoints, width, height);
+    } catch (err) {
+      console.warn(`[images] could not optimize ${image}`, err);
+      return [];
+    }
   }
 
   const urlParsed = parseUrl(image);
@@ -298,12 +339,19 @@ export async function getImagesOptimized(
   let breakpoints = getBreakpoints({ width: width, breakpoints: widths, layout: layout });
   breakpoints = [...new Set(breakpoints)].sort((a, b) => a - b);
 
-  const srcset = (await transform(image, breakpoints, Number(width) || undefined, Number(height) || undefined))
-    .map(({ src, width }) => `${src} ${width}w`)
-    .join(', ');
+  const optimized = await transform(image, breakpoints, Number(width) || undefined, Number(height) || undefined);
+  const srcset = optimized.map(({ src, width: w }) => `${src} ${w}w`).join(', ');
+
+  let src = typeof image === 'string' ? image : image.src;
+  if (typeof image === 'string' && optimized.length) {
+    const target = Number(width) || optimized[optimized.length - 1].width;
+    src = optimized.reduce((best, item) =>
+      Math.abs(item.width - target) < Math.abs(best.width - target) ? item : best
+    ).src;
+  }
 
   return {
-    src: typeof image === 'string' ? image : image.src,
+    src,
     attributes: {
       width: width,
       height: height,

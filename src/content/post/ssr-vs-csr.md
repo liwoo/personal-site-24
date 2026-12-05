@@ -8,7 +8,7 @@ tags:
   - javascript
   - react
 metadata:
-  canonical: https://chienda.com/ssr-vs-csr
+  canonical: https://www.chienda.com/ssr-vs-csr
 ---
 So: "To SSR or to CSR?". That seems to be the question. But wait, how did we even get here? What's the difference between Server-Side Rendering (SSR) and Client-Side Rendering (CSR)? And why should you even care?
 

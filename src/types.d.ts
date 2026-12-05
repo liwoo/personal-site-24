@@ -50,7 +50,8 @@ export interface MetaData {
   title?: string;
   ignoreTitleTemplate?: boolean;
 
-  canonical?: string;
+  /** `null` omits the tag, so a 404 does not claim the missing URL. */
+  canonical?: string | null;
 
   robots?: MetaDataRobots;
 

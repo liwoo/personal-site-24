@@ -9,7 +9,7 @@ tags:
   - databases
   - nosql
 metadata:
-  canonical: https://chienda.com/nosql-data-modelling
+  canonical: https://www.chienda.com/nosql-data-modelling
 ---
 While [SQL](https://aws.amazon.com/what-is/sql/) data modeling can take a while to master, you can, by and large, get away with a straightforward heuristic: [normalize until you cannot break down your table into more atomic pieces](https://learn.microsoft.com/en-us/office/troubleshoot/access/database-normalization-description#description-of-normalization).  NoSQL databases, however, seem to give you a lot of freedom, especially when you are used to being guided by this simple rule.
 

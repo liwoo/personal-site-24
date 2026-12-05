@@ -10,6 +10,7 @@ import { workExperience } from '~/data/work-experience';
 import { certifications, education, expertise, headshots } from '~/data/about';
 import { quickCall } from '~/data/booking';
 import { MUSIC_URL } from '~/data/navigation';
+import { SITE } from '~/utils/config';
 import { projectLogo, projectYears } from '~/utils/projects';
 import doshishaLogo from '~/assets/images/logos/png/doshisha-symbol.gif';
 import mubasLogo from '~/assets/images/logos/png/mubas-symbol.png';
@@ -17,6 +18,7 @@ import mubasLogo from '~/assets/images/logos/png/mubas-symbol.png';
 export const prerender = true;
 
 const linkedIn = 'https://linkedin.com/in/jchienda';
+const origin = String(SITE.site || 'https://www.chienda.com').replace(/\/$/, '');
 const schoolLogos = { doshisha: doshishaLogo, mubas: mubasLogo };
 
 const career = workExperience.map((w) => {
@@ -99,18 +101,18 @@ const dev = {
       '@graph': [
         {
           '@type': 'ProfilePage',
-          '@id': 'https://chienda.com/about#profilepage',
-          url: 'https://chienda.com/about',
+          '@id': `${origin}/about#profilepage`,
+          url: `${origin}/about`,
           name: metadata.title,
           description: metadata.description,
-          mainEntity: { '@id': 'https://chienda.com/#person' },
-          isPartOf: { '@id': 'https://chienda.com/#website' },
+          mainEntity: { '@id': `${origin}/#person` },
+          isPartOf: { '@id': `${origin}/#website` },
         },
         {
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://chienda.com' },
-            { '@type': 'ListItem', position: 2, name: 'About', item: 'https://chienda.com/about' },
+            { '@type': 'ListItem', position: 1, name: 'Home', item: origin },
+            { '@type': 'ListItem', position: 2, name: 'About', item: `${origin}/about` },
           ],
         },
       ],

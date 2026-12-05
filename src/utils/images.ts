@@ -62,36 +62,47 @@ export const adaptOpenGraphImages = async (
 
   const adaptedImages = await Promise.all(
     images.map(async (image) => {
-      if (image?.url) {
-        const resolvedImage = (await findImage(image.url)) as ImageMetadata | undefined;
-        if (!resolvedImage) {
-          return {
-            url: '',
-          };
-        }
+      if (!image?.url) {
+        return { url: '' };
+      }
 
-        const _image = await getImage({
-          src: resolvedImage,
-          alt: 'Placeholder alt',
-          width: image?.width || defaultWidth,
-          height: image?.height || defaultHeight,
-        });
+      const resolvedImage = await findImage(image.url);
+      if (!resolvedImage) {
+        return { url: '' };
+      }
 
-        if (typeof _image === 'object') {
-          return {
-            url: typeof _image.src === 'string' ? String(new URL(_image.src, astroSite)) : 'pepe',
-            width: typeof _image.width === 'number' ? _image.width : undefined,
-            height: typeof _image.height === 'number' ? _image.height : undefined,
-          };
-        }
+      // Remote and public URLs are already addressed. Keep the declared size
+      // instead of asking the image pipeline to invent one.
+      if (typeof resolvedImage === 'string') {
+        const absolute =
+          resolvedImage.startsWith('http://') || resolvedImage.startsWith('https://')
+            ? resolvedImage
+            : String(new URL(resolvedImage, astroSite));
         return {
-          url: '',
+          url: absolute,
+          width: image.width,
+          height: image.height,
+          alt: image.alt,
         };
       }
 
-      return {
-        url: '',
-      };
+      const _image = await getImage({
+        src: resolvedImage,
+        alt: image.alt || '',
+        width: image.width || defaultWidth,
+        height: image.height || defaultHeight,
+      });
+
+      if (typeof _image === 'object') {
+        return {
+          url: typeof _image.src === 'string' ? String(new URL(_image.src, astroSite)) : '',
+          width: typeof _image.width === 'number' ? _image.width : image.width,
+          height: typeof _image.height === 'number' ? _image.height : image.height,
+          alt: image.alt,
+        };
+      }
+
+      return { url: '' };
     })
   );
 

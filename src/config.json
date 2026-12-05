@@ -1,10 +1,10 @@
 {
   "site": {
     "name": "Jeremiah Chienda",
-    "site": "https://chienda.com",
+    "site": "https://www.chienda.com",
     "base": "/",
     "trailingSlash": false,
-    "googleSiteVerificationId": "orcPxI47GSa-cRvY11tUe6iGg2IO_RPvnA1q95iEM3M"
+    "googleSiteVerificationId": ""
   },
   "metadata": {
     "title": {
@@ -20,16 +20,16 @@
       "site_name": "Jeremiah Chienda",
       "images": [
         {
-          "url": "https://pub-a0f6f56fff3c42b9bb30bd2143c99754.r2.dev/2026.jpg",
+          "url": "https://www.chienda.com/og-default.jpg",
           "width": 1200,
-          "height": 628
+          "height": 630
         }
       ],
       "type": "website"
     },
     "twitter": {
-      "handle": "@li_woo",
-      "site": "@li_woo",
+      "handle": "@liwucodes",
+      "site": "@liwucodes",
       "cardType": "summary_large_image"
     }
   },
@@ -116,7 +116,7 @@
           "bgPage": "rgb(23 23 23)",
           "primary": "rgb(29 78 216)",
           "secondary": "rgb(30 58 138)",
-          "accent": "rgb(135 77 2267)",
+          "accent": "rgb(167 139 250)",
           "info": "rgb(58 191 248)",
           "success": "rgb(54 211 153)",
           "warning": "rgb(251 189 35)",

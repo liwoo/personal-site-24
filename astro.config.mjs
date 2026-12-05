@@ -23,6 +23,34 @@ export default defineConfig({
   base: SITE.base,
   trailingSlash: SITE.trailingSlash ? 'always' : 'never',
   output: 'server',
+  redirects: {
+    '/sitemap.xml': '/sitemap-index.xml',
+  },
+  image: {
+    // Only the large covers we resize. Other remote images stay on their host.
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'minio-api.dartsmw.com',
+        pathname: '/chienda.com/irembo-agents.png',
+      },
+      {
+        protocol: 'https',
+        hostname: 'minio-api.dartsmw.com',
+        pathname: '/chienda.com/ai-engineering-irembo.png',
+      },
+      {
+        protocol: 'https',
+        hostname: 'minio-api.dartsmw.com',
+        pathname: '/chienda.com/political-rag.png',
+      },
+      {
+        protocol: 'https',
+        hostname: 'pub-a0f6f56fff3c42b9bb30bd2143c99754.r2.dev',
+        pathname: '/Gemini_Generated_Image_cgaca7cgaca7cgac.png',
+      },
+    ],
+  },
   adapter: vercel({
     edgeMiddleware: true,
     webAnalytics: {
@@ -32,37 +60,18 @@ export default defineConfig({
   integrations: [tailwind({
     applyBaseStyles: false
   }), htmx(), sitemap({
-    customPages: [
-      'https://chienda.com/',
-      'https://chienda.com/about',
-      'https://chienda.com/blog',
-      'https://chienda.com/privacy',
-      'https://chienda.com/speaking',
-      'https://chienda.com/48-hours-of-pure-innovation',
-      'https://chienda.com/6-accessibility-hacks',
-      'https://chienda.com/7-javascript-alternatives-2021',
-      'https://chienda.com/accidental-ai-engineer',
-      'https://chienda.com/ai-agents-use-cases',
-      'https://chienda.com/algorithm-within-e1s1',
-      'https://chienda.com/evs-in-malawi',
-      'https://chienda.com/get-started-website-with-astro-tailwind-css',
-      'https://chienda.com/health-interoperability-in-malawi',
-      'https://chienda.com/how-to-customize-astrowind-to-your-brand',
-      'https://chienda.com/learn-code-in-2021',
-      'https://chienda.com/maui-vs-flutter-2024',
-      'https://chienda.com/nosql-data-modelling',
-      'https://chienda.com/rag-is-all-you-need',
-      'https://chienda.com/rag-is-all-you-need-2',
-      'https://chienda.com/ssr-vs-csr',
-      'https://chienda.com/stop-undercharging',
-      'https://chienda.com/the-day-the-dollar-die',
-      'https://chienda.com/the-machine-minder',
-      'https://chienda.com/the-new-electricity',
-      'https://chienda.com/the-power-platform-awakening',
-      'https://chienda.com/the-telala-effect',
-      'https://chienda.com/top-5-tech-2021',
-      'https://chienda.com/whats-your-game-mode',
-    ]
+    // Pages come from the built routes. Drop noindex archives: tag pages, and
+    // blog list pages after the first (/blog/2, /blog/3, ...).
+    filter: (page) => {
+      try {
+        const { pathname } = new URL(page);
+        if (pathname === '/tag' || pathname.startsWith('/tag/')) return false;
+        if (/^\/blog\/\d+\/?$/.test(pathname)) return false;
+        return true;
+      } catch {
+        return false;
+      }
+    },
   }), mdx(), icon({
     include: {
       tabler: ['*'],

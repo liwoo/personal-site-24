@@ -1,7 +1,7 @@
 ---
 import '~/assets/styles/tailwind.css';
 
-import {I18N} from '~/utils/config';
+import {I18N, SITE} from '~/utils/config';
 
 import CommonMeta from '~/components/common/CommonMeta.astro';
 import Favicons from '~/components/Favicons.astro';
@@ -25,6 +25,72 @@ export interface Props {
 
 const {metadata = {}} = Astro.props;
 const {language, textDirection} = I18N;
+const origin = String(SITE.site || 'https://www.chienda.com').replace(/\/$/, '');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': `${origin}/#person`,
+      name: 'Jeremiah Chienda',
+      image: {
+        '@type': 'ImageObject',
+        url: 'https://pub-a0f6f56fff3c42b9bb30bd2143c99754.r2.dev/2026.jpg',
+        width: 880,
+        height: 1168,
+        caption: 'Jeremiah Chienda',
+      },
+      jobTitle: 'AI Engineer',
+      hasOccupation: {
+        '@type': 'Occupation',
+        name: 'AI Engineer',
+      },
+      description:
+        'AI Engineer specializing in production agent systems, RAG pipelines, and LLM-powered applications for govtech and fintech.',
+      url: origin,
+      knowsAbout: [
+        'AI Agent Architecture',
+        'Retrieval Augmented Generation',
+        'Large Language Models',
+        'Model Context Protocol',
+        'Agent-to-Agent Protocol',
+        'Generative UI',
+        'AI Safety',
+        'Token Economics',
+        'Tool Calling',
+        'Human-in-the-Loop Systems',
+        'LangGraph',
+        'Azure AI Foundry',
+        'Microsoft Fabric',
+      ],
+      worksFor: {
+        '@type': 'Organization',
+        name: "Information Commissioner's Office",
+      },
+      alumniOf: {
+        '@type': 'CollegeOrUniversity',
+        name: 'Doshisha University',
+      },
+      sameAs: [
+        'https://linkedin.com/in/jchienda',
+        'https://github.com/liwoo',
+        'https://twitter.com/liwucodes',
+        'https://www.youtube.com/@liwucodes',
+        'https://www.tiktok.com/@liwucodes',
+      ],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${origin}/#website`,
+      url: origin,
+      name: 'Jeremiah Chienda',
+      description:
+        "Jeremiah Chienda is the AI Engineer who built IremboAI, Rwanda's national AI assistant for 12M citizens. He builds production agent systems, RAG pipelines, and LLM-powered products.",
+      publisher: { '@id': `${origin}/#person` },
+      inLanguage: 'en',
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -38,77 +104,7 @@ const {language, textDirection} = I18N;
   <SiteVerification/>
   <Analytics/>
   <ClientRouter fallback="swap"/>
-  <script type="application/ld+json" set:html={JSON.stringify({
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Person",
-        "@id": "https://chienda.com/#person",
-        "name": "Jeremiah Chienda",
-        "image": {
-          "@type": "ImageObject",
-          "url": "https://pub-a0f6f56fff3c42b9bb30bd2143c99754.r2.dev/2026.jpg",
-          "width": 1200,
-          "height": 1200,
-          "caption": "Jeremiah Chienda"
-        },
-        "jobTitle": "AI Engineer",
-        "hasOccupation": {
-          "@type": "Occupation",
-          "name": "AI Engineer"
-        },
-        "description": "AI Engineer specializing in production agent systems, RAG pipelines, and LLM-powered applications for govtech and fintech.",
-        "url": "https://chienda.com",
-        "knowsAbout": [
-          "AI Agent Architecture",
-          "Retrieval Augmented Generation",
-          "Large Language Models",
-          "Model Context Protocol",
-          "Agent-to-Agent Protocol",
-          "Generative UI",
-          "AI Safety",
-          "Token Economics",
-          "Tool Calling",
-          "Human-in-the-Loop Systems",
-          "LangGraph",
-          "Azure AI Foundry",
-          "Microsoft Fabric"
-        ],
-        "worksFor": {
-          "@type": "Organization",
-          "name": "Information Commissioner's Office"
-        },
-        "alumniOf": {
-          "@type": "CollegeOrUniversity",
-          "name": "Doshisha University"
-        },
-        "sameAs": [
-          "https://linkedin.com/in/jchienda",
-          "https://github.com/liwoo",
-          "https://twitter.com/liwucodes",
-          "https://www.youtube.com/@liwucodes",
-          "https://www.tiktok.com/@liwucodes"
-        ]
-      },
-      {
-        "@type": "WebSite",
-        "@id": "https://chienda.com/#website",
-        "url": "https://chienda.com",
-        "name": "Jeremiah Chienda",
-        "description": "Jeremiah Chienda is the AI Engineer who built IremboAI, Rwanda's national AI assistant for 12M citizens. He builds production agent systems, RAG pipelines, and LLM-powered products.",
-        "publisher": { "@id": "https://chienda.com/#person" },
-        "inLanguage": "en",
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": {
-            "@type": "EntryPoint",
-            "urlTemplate": "https://chienda.com/blog/search?q={search_term_string}"
-          },
-          "query-input": "required name=search_term_string"
-        }
-      }
-    ]
-  })} />
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 </head>
 
 <body class="text-default bg-page tracking-normal font-mono">
