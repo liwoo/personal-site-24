@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-11-16T00:00:00.000Z",
+  "until": "2026-11-23T00:00:00.000Z",
+  "groupBy": [
+   "deviceType"
+  ],
+  "limit": 10
+ },
+ "data": [
+  {
+   "deviceType": "desktop",
+   "visitors": 47,
+   "pageviews": 87
+  },
+  {
+   "deviceType": "mobile",
+   "visitors": 21,
+   "pageviews": 31
+  }
+ ]
+}

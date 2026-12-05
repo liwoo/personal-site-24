@@ -25,6 +25,11 @@ export default defineConfig({
   output: 'server',
   redirects: {
     '/sitemap.xml': '/sitemap-index.xml',
+    // Any non-empty segment. The destination does not use the id.
+    '/channel/[id]': {
+      status: 301,
+      destination: 'https://www.youtube.com/@liwucodes',
+    },
   },
   image: {
     // Only the large covers we resize. Other remote images stay on their host.
