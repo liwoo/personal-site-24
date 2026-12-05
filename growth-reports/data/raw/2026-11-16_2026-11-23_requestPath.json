@@ -1,0 +1,93 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-11-16T00:00:00.000Z",
+  "until": "2026-11-23T00:00:00.000Z",
+  "groupBy": [
+   "requestPath"
+  ],
+  "limit": 15
+ },
+ "data": [
+  {
+   "requestPath": "/",
+   "visitors": 26,
+   "pageviews": 28
+  },
+  {
+   "requestPath": "/ai-for-12-million-citizens",
+   "visitors": 12,
+   "pageviews": 12
+  },
+  {
+   "requestPath": "/contact",
+   "visitors": 12,
+   "pageviews": 12
+  },
+  {
+   "requestPath": "Others",
+   "visitors": 12,
+   "pageviews": 15
+  },
+  {
+   "requestPath": "/blog",
+   "visitors": 6,
+   "pageviews": 6
+  },
+  {
+   "requestPath": "/projects",
+   "visitors": 6,
+   "pageviews": 6
+  },
+  {
+   "requestPath": "/speaking",
+   "visitors": 6,
+   "pageviews": 7
+  },
+  {
+   "requestPath": "/7-javascript-alternatives-2021",
+   "visitors": 4,
+   "pageviews": 5
+  },
+  {
+   "requestPath": "/about",
+   "visitors": 4,
+   "pageviews": 4
+  },
+  {
+   "requestPath": "/projects/geniyanga",
+   "visitors": 4,
+   "pageviews": 4
+  },
+  {
+   "requestPath": "/projects/signal",
+   "visitors": 4,
+   "pageviews": 4
+  },
+  {
+   "requestPath": "/skills",
+   "visitors": 4,
+   "pageviews": 5
+  },
+  {
+   "requestPath": "/terms",
+   "visitors": 3,
+   "pageviews": 3
+  },
+  {
+   "requestPath": "/the-new-electricity",
+   "visitors": 3,
+   "pageviews": 3
+  },
+  {
+   "requestPath": "/accidental-ai-engineer",
+   "visitors": 2,
+   "pageviews": 2
+  },
+  {
+   "requestPath": "/using",
+   "visitors": 2,
+   "pageviews": 2
+  }
+ ]
+}

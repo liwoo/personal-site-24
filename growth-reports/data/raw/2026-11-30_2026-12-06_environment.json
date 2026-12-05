@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-11-30T00:00:00.000Z",
+  "until": "2026-12-06T00:00:00.000Z",
+  "groupBy": [
+   "environment"
+  ],
+  "limit": 100
+ },
+ "data": [
+  {
+   "environment": "production",
+   "visitors": 76,
+   "pageviews": 145
+  }
+ ]
+}

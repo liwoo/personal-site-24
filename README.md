@@ -60,6 +60,7 @@ To get started with development on Chienda.com:
   - `styles/`: CSS files and Tailwind configuration.
 - `public/`: Static files like images and fonts.
 - `config/`: Configuration files.
+- `growth-reports/`: Weekly and monthly analytics report cards and the generator. Not part of the built site.
 - `README.md`: The file you are reading now.
 
 ## Development Workflow
