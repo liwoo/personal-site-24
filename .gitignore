@@ -26,6 +26,9 @@ package-lock.json
 .env.*
 !.env.example
 
+# Conductor workspace files and local render workspaces (article-animations)
+.context/
+
 # Claude review sign-offs (local, per staged tree)
 .claude/reviews/
 .claude/settings.local.json

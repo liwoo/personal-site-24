@@ -1,0 +1,385 @@
+{
+  "slug": "example-webhooks",
+  "cover": {
+    "kicker": "liwu codes · payments",
+    "title": "Retry ^^safely^^.",
+    "line": "Why every webhook handler needs an **idempotency key**."
+  },
+  "figures": [
+    {
+      "id": "retry-flow",
+      "alt": "Diagram: the payment provider sends the same webhook twice to your API. Without an idempotency check the second copy charges the customer again; the database node is flagged 'charged twice'.",
+      "scene": {
+        "kind": "diagram",
+        "kicker": "The bug",
+        "title": "The provider ^^retries^^. Your API charges again.",
+        "nodes": [
+          {
+            "id": "psp",
+            "x": 150,
+            "y": 420,
+            "w": 360,
+            "h": 130,
+            "title": "Provider",
+            "icon": "webhook",
+            "sub": "retries on timeout",
+            "at": 0.2
+          },
+          {
+            "id": "api",
+            "x": 780,
+            "y": 420,
+            "w": 380,
+            "h": 130,
+            "title": "Your API",
+            "icon": "handler",
+            "sub": "charge the order",
+            "at": 0.5,
+            "dark": true
+          },
+          {
+            "id": "db",
+            "x": 1420,
+            "y": 420,
+            "w": 360,
+            "h": 130,
+            "title": "Orders DB",
+            "icon": "postgres",
+            "sub": "1 charge",
+            "at": 0.8
+          }
+        ],
+        "edges": [
+          {
+            "a": "psp",
+            "b": "api",
+            "at": 0.6
+          },
+          {
+            "a": "api",
+            "b": "db",
+            "at": 0.9
+          }
+        ],
+        "packets": [
+          {
+            "a": "psp",
+            "b": "api",
+            "s": 1.4,
+            "e": 2.3,
+            "label": "evt_42 · paid"
+          },
+          {
+            "a": "api",
+            "b": "db",
+            "s": 2.5,
+            "e": 3.4,
+            "label": "charge $80",
+            "tone": "ok"
+          },
+          {
+            "a": "psp",
+            "b": "api",
+            "s": 3.8,
+            "e": 4.7,
+            "label": "evt_42 (retry)",
+            "tone": "warn"
+          },
+          {
+            "a": "api",
+            "b": "db",
+            "s": 4.9,
+            "e": 5.8,
+            "label": "charge $80",
+            "tone": "warn"
+          }
+        ],
+        "states": [
+          {
+            "node": "db",
+            "at": 3.4,
+            "sub": "1 charge",
+            "tone": "ok"
+          },
+          {
+            "node": "db",
+            "at": 5.8,
+            "sub": "2 charges",
+            "badge": "charged twice",
+            "tone": "warn"
+          }
+        ],
+        "notes": [
+          {
+            "at": 6.2,
+            "text": "Same event, two charges. The handler never asked **have I seen this?**",
+            "tone": "warn",
+            "y": 700
+          }
+        ]
+      }
+    },
+    {
+      "id": "handler-fix",
+      "alt": "Code: a webhook handler that records each event id before charging and returns early when the id was already processed.",
+      "scene": {
+        "kind": "code",
+        "kicker": "The fix",
+        "title": "Check the event id ^^first^^.",
+        "panes": [
+          {
+            "x": 96,
+            "w": 1100,
+            "h": 640,
+            "file": "webhooks.py",
+            "tag": "handler",
+            "lines": [
+              {
+                "at": 0.4,
+                "text": "def on_paid(event):"
+              },
+              {
+                "at": 1.0,
+                "text": "    if seen(event.id):"
+              },
+              {
+                "at": 1.6,
+                "text": "        return 200  # already handled"
+              },
+              {
+                "at": 2.4,
+                "text": "    mark_seen(event.id)"
+              },
+              {
+                "at": 3.0,
+                "text": "    charge(event.order, event.amount)"
+              },
+              {
+                "at": 3.9,
+                "text": "    return 200"
+              }
+            ],
+            "hl": [
+              {
+                "at": 4.6,
+                "from": 1,
+                "until": 2,
+                "tone": "ok"
+              }
+            ],
+            "outputs": [
+              {
+                "at": 5.0,
+                "text": "evt_42 → charged $80",
+                "tone": "ok"
+              },
+              {
+                "at": 5.5,
+                "text": "evt_42 → skipped (seen)"
+              }
+            ]
+          }
+        ],
+        "side": [
+          {
+            "at": 4.8,
+            "y": 330,
+            "text": "The retry still arrives. It just **does nothing**.",
+            "tone": "ok"
+          }
+        ]
+      }
+    },
+    {
+      "id": "retry-trace",
+      "alt": "Trace waterfall: the first delivery times out, the provider retries, the retry is skipped as a duplicate, and the whole trace is grouped and locked.",
+      "scene": {
+        "kind": "trace",
+        "kicker": "What the trace shows",
+        "title": "One event, two deliveries, ^^one^^ charge.",
+        "header": "trace_id 7c1e09 · webhook.paid",
+        "totalMs": 2000,
+        "rows": [
+          {
+            "name": "webhook.paid",
+            "depth": 0,
+            "start": 0,
+            "dur": 1900,
+            "label": "evt_42",
+            "at": 0.3
+          },
+          {
+            "name": "deliver #1",
+            "depth": 1,
+            "start": 60,
+            "dur": 700,
+            "label": "charged $80",
+            "at": 0.8,
+            "failAt": 1.6,
+            "failLabel": "timeout (charged)"
+          },
+          {
+            "name": "deliver #2",
+            "depth": 1,
+            "start": 900,
+            "dur": 350,
+            "label": "seen → skip",
+            "at": 2.2
+          },
+          {
+            "name": "ack",
+            "depth": 1,
+            "start": 1300,
+            "dur": 250,
+            "label": "200",
+            "at": 2.8
+          }
+        ],
+        "groupAt": 3.4,
+        "lockAt": 4.2,
+        "notes": [
+          {
+            "at": 4.6,
+            "text": "The retry is in the trail, and it **didn't** move money.",
+            "y": 740
+          }
+        ]
+      }
+    },
+    {
+      "id": "duplicates-chart",
+      "alt": "Line chart of duplicate charges per week: around 6 to 8 a week for 6 weeks, then a flag at the deploy and near zero after.",
+      "scene": {
+        "kind": "chart",
+        "kicker": "After the deploy",
+        "title": "Duplicate charges ^^vanish^^.",
+        "yLabel": "duplicate charges · per week",
+        "xMin": 1,
+        "xMax": 10,
+        "yMin": 0,
+        "yMax": 10,
+        "yTicks": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10
+        ],
+        "xTicks": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "xFmt": "wk {}",
+        "band": {
+          "lo": 0,
+          "hi": 1,
+          "at": 4.6
+        },
+        "points": [
+          {
+            "x": 1,
+            "y": 7,
+            "at": 0.4,
+            "tone": "warn"
+          },
+          {
+            "x": 2,
+            "y": 6,
+            "at": 0.7,
+            "tone": "warn"
+          },
+          {
+            "x": 3,
+            "y": 8,
+            "at": 1.0,
+            "tone": "warn"
+          },
+          {
+            "x": 4,
+            "y": 7,
+            "at": 1.3,
+            "tone": "warn"
+          },
+          {
+            "x": 5,
+            "y": 6,
+            "at": 1.6,
+            "tone": "warn"
+          },
+          {
+            "x": 6,
+            "y": 7,
+            "at": 1.9,
+            "tone": "warn"
+          },
+          {
+            "x": 7,
+            "y": 1,
+            "at": 3.0
+          },
+          {
+            "x": 8,
+            "y": 0,
+            "at": 3.3
+          },
+          {
+            "x": 9,
+            "y": 0,
+            "at": 3.6
+          },
+          {
+            "x": 10,
+            "y": 0,
+            "at": 3.9
+          }
+        ],
+        "flag": {
+          "x": 6.5,
+          "at": 2.4,
+          "text": "idempotency key ships"
+        },
+        "notes": [
+          {
+            "at": 5.0,
+            "text": "Nothing else changed. The provider still retries **just as often**.",
+            "y": 950
+          }
+        ]
+      }
+    },
+    {
+      "id": "checklist",
+      "alt": "Three steps: use the provider's event id as the key, record it before side effects, and return 200 for anything already seen.",
+      "play": 3.2,
+      "scene": {
+        "kind": "custom",
+        "name": "Steps",
+        "kicker": "Checklist",
+        "title": "Make any handler ^^idempotent^^.",
+        "steps": [
+          {
+            "at": 0.5,
+            "text": "Key on the provider's **event id**."
+          },
+          {
+            "at": 1.3,
+            "text": "Record it **before** any side effect."
+          },
+          {
+            "at": 2.1,
+            "text": "Seen it? Return **200** and stop."
+          }
+        ]
+      }
+    }
+  ]
+}
