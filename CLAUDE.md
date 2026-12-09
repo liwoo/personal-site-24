@@ -11,6 +11,8 @@ Two specialist agents live in `.claude/agents/`, each backed by a skill in `.cla
 | `ui-engineer` | `site-ui` | Pages, widgets, styles, copy. The design system comes from the Nov 2026 homepage polish. |
 | `security-reviewer` | `site-security` | Secrets, env vars, email endpoints, dependencies, build and deploy config. |
 
+Other project skills: `article-animations` makes a post's looping figures and cover (light and dark) with Remotion.
+
 Hand UI work to `ui-engineer`. Hand anything touching API routes, env vars, email, config or dependencies to `security-reviewer` for a look before you start.
 
 ## Commit protocol (enforced)
