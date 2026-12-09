@@ -12,13 +12,19 @@ metadata:
   canonical: https://www.chienda.com/why-your-ai-code-fails-to-scale-pt2
 ---
 
-import { Image } from 'astro:assets';
-import harnessArch from '~/assets/images/harness/01-harness-architecture.svg';
-import backpressureLoop from '~/assets/images/harness/02-backpressure-loop.svg';
-import skillActivation from '~/assets/images/harness/03-skill-activation.svg';
-import thymaBeforeAfter from '~/assets/images/harness/04-thyma-before-after.svg';
-import sprintTimeline from '~/assets/images/harness/05-sprint-timeline.svg';
-import contextIsolation from '~/assets/images/harness/06-context-isolation.svg';
+import LoopVideo from '~/components/common/LoopVideo.astro';
+import harnessArchitecture from '~/assets/images/harness/harness-architecture.jpg';
+import harnessArchitectureDark from '~/assets/images/harness/harness-architecture-dark.jpg';
+import contextIsolation from '~/assets/images/harness/context-isolation.jpg';
+import contextIsolationDark from '~/assets/images/harness/context-isolation-dark.jpg';
+import backpressureLoop from '~/assets/images/harness/backpressure-loop.jpg';
+import backpressureLoopDark from '~/assets/images/harness/backpressure-loop-dark.jpg';
+import sprintTimeline from '~/assets/images/harness/sprint-timeline.jpg';
+import sprintTimelineDark from '~/assets/images/harness/sprint-timeline-dark.jpg';
+import skillActivation from '~/assets/images/harness/skill-activation.jpg';
+import skillActivationDark from '~/assets/images/harness/skill-activation-dark.jpg';
+import thymaMemory from '~/assets/images/harness/thyma-memory.jpg';
+import thymaMemoryDark from '~/assets/images/harness/thyma-memory-dark.jpg';
 
 I shipped a working fintech SaaS in 16 days. [Go](https://go.dev) backend, [React](https://react.dev) frontend, multi-tenancy, role-based permissions, audit trails, full CRUD across 24 entities, 80 database migrations, 1,831 test cases running against real [PostgreSQL](https://www.postgresql.org) via [testcontainers](https://testcontainers.com) and [Playwright](https://playwright.dev), [Helm](https://helm.sh) charts for [Kubernetes](https://kubernetes.io) deployment. 38 commits. 304,000 lines of code. 1,582 files.
 
@@ -34,9 +40,12 @@ Everything described here runs on [Claude Code](https://docs.anthropic.com/en/do
 
 ## What a Harness Actually Looks Like
 
-<Image
-  src={harnessArch}
-  alt="Architecture diagram showing how hooks, agents, and skills connect inside a .claude harness"
+<LoopVideo
+  src="/videos/harness/harness-architecture.mp4"
+  poster={harnessArchitecture}
+  srcDark="/videos/harness/harness-architecture-dark.mp4"
+  posterDark={harnessArchitectureDark}
+  alt="Diagram of the harness. You set the constraints for 4 persona agents. The agents consult 43 skills, and every edit goes through hooks that run go vet, tsc, build and test. A change that fails go vet goes back to the agent, gets fixed, passes the hooks and ships to production, marked shipped."
 />
 
 Let me walk through the tooling before we get philosophical about it. Claude Code gives you 4 primitives, and each one solves a different problem.
@@ -70,9 +79,12 @@ model: opus
 
 I have 4 agents: backend engineer, QA engineer (testcontainers + Playwright), frontend engineer (TypeScript strict mode, i18n-first), DevOps engineer (Docker multi-stage builds, Helm). Each knows its domain deeply. And they run in parallel when features don't depend on each other.
 
-<Image
-  src={contextIsolation}
-  alt="How subagents delegate work and return summaries without eating the main context window"
+<LoopVideo
+  src="/videos/harness/context-isolation.mp4"
+  poster={contextIsolation}
+  srcDark="/videos/harness/context-isolation-dark.mp4"
+  posterDark={contextIsolationDark}
+  alt="Diagram: the main agent delegates to backend, frontend and QA subagents, each with its own context window. The backend agent reads 50 files and the QA agent writes 200 tests, but each returns only a short summary of about 300 to 500 tokens, so the main agent's 200K-token window gets about 1.2K tokens."
 />
 
 > **What you'd see:** Running `/status` shows background agents working on separate branches simultaneously. One is scaffolding the backend, another is generating frontend types. Token usage is tracked per-agent.
@@ -173,9 +185,12 @@ fi
 
 When a hook fails, the output is fed back as context. The agent sees what broke and retries. This is back pressure in its purest form. You create the gate, the AI figures out how to pass through it.
 
-<Image
-  src={backpressureLoop}
-  alt="The back pressure feedback loop: agent writes code, hook fires, validation passes or fails, error fed back as context"
+<LoopVideo
+  src="/videos/harness/backpressure-loop.mp4"
+  poster={backpressureLoop}
+  srcDark="/videos/harness/backpressure-loop-dark.mp4"
+  posterDark={backpressureLoopDark}
+  alt="Code: an agent writes a Go controller that uses an undefined variable, uid. The hook runs go vet and the error 'undefined: uid' goes back to the agent, which types the missing line, uid := auth.UserID(ctx). The next go vet run passes."
 />
 
 ### The UI Audit Skill
@@ -193,9 +208,12 @@ The skill produces a structured audit report with file paths and line numbers. T
 
 ## How I Shipped a Fintech SaaS in 16 Days
 
-<Image
-  src={sprintTimeline}
-  alt="Gantt chart showing harness setup, entity scaffolding, custom features, QA, and deployment phases"
+<LoopVideo
+  src="/videos/harness/sprint-timeline.mp4"
+  poster={sprintTimeline}
+  srcDark="/videos/harness/sprint-timeline-dark.mp4"
+  posterDark={sprintTimelineDark}
+  alt="Waterfall of the 16-day sprint, 38 commits: rebrand and multi-tenancy on days 1 to 2, core entities and Kubernetes deploys on days 3 to 4 (in rust, the painful part), groups through the accounting module on days 5 to 6, build fixes and permissions on day 8, migration to UAT on days 12 to 13, and the ledger, journal entries and P&L on days 14 to 16."
 />
 
 Here's what the workflow actually looked like, based on the real git log.
@@ -327,9 +345,12 @@ The variance is the killer. In Spence's testing, the baseline swung 5 points bet
 
 The fix is what Spence calls a **forced-eval hook**, a `UserPromptSubmit` hook that injects a commitment mechanism before every task. It forces the agent to explicitly evaluate each available skill against the current prompt (YES or NO) before doing anything else. With this hook, activation jumps to **100% across both test runs. Zero false positives. Zero missed activations.**
 
-<Image
-  src={skillActivation}
-  alt="Skill activation with forced-eval hook (100% reliable) versus without (coin-flip reliability)"
+<LoopVideo
+  src="/videos/harness/skill-activation.mp4"
+  poster={skillActivation}
+  srcDark="/videos/harness/skill-activation-dark.mp4"
+  posterDark={skillActivationDark}
+  alt="Illustration of 10 prompts each. Without a hook, the agent uses the matching skill 5 times out of 10 and invents its own approach the rest. With the forced-eval hook, it uses the skill 10 out of 10 times."
 />
 
 ```json
@@ -379,9 +400,12 @@ I've been working on this problem for a while now, and I'm ready to share what I
 
 > _From the Greek root of hyperthymesia, the rare condition where nothing is ever forgotten. Every experience, perfectly preserved, instantly retrievable. Thyma gives your agent the same gift._
 
-<Image
-  src={thymaBeforeAfter}
-  alt="With Thyma the agent remembers across sessions. Without it, every session starts from zero."
+<LoopVideo
+  src="/videos/harness/thyma-memory.mp4"
+  poster={thymaMemory}
+  srcDark="/videos/harness/thyma-memory-dark.mp4"
+  posterDark={thymaMemoryDark}
+  alt="Two lanes. Without memory, sessions 1, 2 and 3 each learn the same Stripe limit again. With Thyma, session 1 writes what it learned to memory, and session 2 reads its memory first and is productive straight away."
 />
 
 It stores 3 types of knowledge:

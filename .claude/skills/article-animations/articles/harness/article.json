@@ -1,0 +1,753 @@
+{
+  "slug": "harness",
+  "figures": [
+    {
+      "id": "harness-architecture",
+      "alt": "Diagram of the harness. You set the constraints for 4 persona agents. The agents consult 43 skills, and every edit goes through hooks that run go vet, tsc, build and test. A change that fails go vet goes back to the agent, gets fixed, passes the hooks and ships to production, marked shipped.",
+      "speed": 1.15,
+      "scene": {
+        "kind": "diagram",
+        "kicker": "The harness",
+        "title": "Agents write. Skills guide. Hooks ^^push back^^.",
+        "nodes": [
+          {
+            "id": "you",
+            "x": 150,
+            "y": 400,
+            "w": 360,
+            "h": 130,
+            "title": "You",
+            "icon": "architect",
+            "sub": "define the constraints",
+            "at": 0.2
+          },
+          {
+            "id": "agents",
+            "x": 780,
+            "y": 400,
+            "w": 380,
+            "h": 130,
+            "title": "4 persona agents",
+            "icon": "own context each",
+            "sub": "backend · frontend · QA · ops",
+            "at": 0.5,
+            "dark": true
+          },
+          {
+            "id": "skills",
+            "x": 780,
+            "y": 700,
+            "w": 380,
+            "h": 130,
+            "title": "43 skills",
+            "icon": "the playbook",
+            "sub": "CRUD scaffold · UI audit",
+            "at": 1.1
+          },
+          {
+            "id": "hooks",
+            "x": 1420,
+            "y": 400,
+            "w": 360,
+            "h": 130,
+            "title": "Hooks",
+            "icon": "every edit + bash",
+            "sub": "go vet · tsc · build · test",
+            "at": 1.6
+          },
+          {
+            "id": "prod",
+            "x": 1420,
+            "y": 700,
+            "w": 360,
+            "h": 130,
+            "title": "Production",
+            "icon": "output",
+            "sub": "tested · type-safe · on K8s",
+            "at": 2.2
+          }
+        ],
+        "edges": [
+          {
+            "a": "you",
+            "b": "agents",
+            "at": 0.4
+          },
+          {
+            "a": "agents",
+            "b": "skills",
+            "at": 1.2,
+            "dashed": true,
+            "label": "consults"
+          },
+          {
+            "a": "agents",
+            "b": "hooks",
+            "at": 1.7
+          },
+          {
+            "a": "hooks",
+            "b": "prod",
+            "at": 2.3
+          }
+        ],
+        "packets": [
+          {
+            "a": "you",
+            "b": "agents",
+            "s": 2.6,
+            "e": 3.4,
+            "label": "new entity"
+          },
+          {
+            "a": "agents",
+            "b": "skills",
+            "s": 3.5,
+            "e": 4.2,
+            "label": "which skill?"
+          },
+          {
+            "a": "skills",
+            "b": "agents",
+            "s": 4.3,
+            "e": 5.0,
+            "label": "19-step recipe",
+            "tone": "ok"
+          },
+          {
+            "a": "agents",
+            "b": "hooks",
+            "s": 5.1,
+            "e": 5.9,
+            "label": "edit .go"
+          },
+          {
+            "a": "hooks",
+            "b": "agents",
+            "s": 6.2,
+            "e": 7.0,
+            "label": "go vet: fail",
+            "tone": "warn"
+          },
+          {
+            "a": "agents",
+            "b": "hooks",
+            "s": 7.3,
+            "e": 8.1,
+            "label": "fix .go",
+            "tone": "ok"
+          },
+          {
+            "a": "hooks",
+            "b": "prod",
+            "s": 8.3,
+            "e": 9.0,
+            "label": "pass",
+            "tone": "ok"
+          }
+        ],
+        "states": [
+          {
+            "node": "hooks",
+            "at": 5.9,
+            "badge": "fail",
+            "tone": "warn"
+          },
+          {
+            "node": "agents",
+            "at": 7.0,
+            "badge": "reads the error",
+            "tone": "warn"
+          },
+          {
+            "node": "agents",
+            "at": 7.3,
+            "badge": "fixed",
+            "tone": "ok"
+          },
+          {
+            "node": "hooks",
+            "at": 8.1,
+            "badge": "pass",
+            "tone": "ok"
+          },
+          {
+            "node": "prod",
+            "at": 9.0,
+            "badge": "shipped",
+            "tone": "ok"
+          }
+        ],
+        "notes": [
+          {
+            "at": 9.2,
+            "text": "You set the constraints once. The harness **enforces** them on every change.",
+            "y": 900
+          }
+        ]
+      }
+    },
+    {
+      "id": "context-isolation",
+      "alt": "Diagram: the main agent delegates to backend, frontend and QA subagents, each with its own context window. The backend agent reads 50 files and the QA agent writes 200 tests, but each returns only a short summary of about 300 to 500 tokens, so the main agent's 200K-token window gets about 1.2K tokens.",
+      "scene": {
+        "kind": "diagram",
+        "kicker": "Context isolation",
+        "title": "Subagents explore. Only ^^summaries^^ come back.",
+        "nodes": [
+          {
+            "id": "main",
+            "x": 760,
+            "y": 250,
+            "w": 400,
+            "h": 130,
+            "title": "Main agent",
+            "icon": "orchestrator",
+            "sub": "200K-token window",
+            "at": 0.2,
+            "dark": true
+          },
+          {
+            "id": "be",
+            "x": 150,
+            "y": 580,
+            "w": 380,
+            "h": 130,
+            "title": "Backend agent",
+            "icon": "own context",
+            "sub": "explores 50+ files",
+            "at": 0.9
+          },
+          {
+            "id": "fe",
+            "x": 770,
+            "y": 580,
+            "w": 380,
+            "h": 130,
+            "title": "Frontend agent",
+            "icon": "own context",
+            "sub": "types + forms",
+            "at": 1.0
+          },
+          {
+            "id": "qa",
+            "x": 1390,
+            "y": 580,
+            "w": 380,
+            "h": 130,
+            "title": "QA agent",
+            "icon": "own context",
+            "sub": "writes 200+ tests",
+            "at": 1.1
+          }
+        ],
+        "edges": [
+          {
+            "a": "main",
+            "b": "be",
+            "at": 1.0,
+            "dashed": true
+          },
+          {
+            "a": "main",
+            "b": "fe",
+            "at": 1.1,
+            "dashed": true
+          },
+          {
+            "a": "main",
+            "b": "qa",
+            "at": 1.2,
+            "dashed": true
+          }
+        ],
+        "packets": [
+          {
+            "a": "main",
+            "b": "be",
+            "s": 1.5,
+            "e": 2.3,
+            "label": "delegate"
+          },
+          {
+            "a": "main",
+            "b": "fe",
+            "s": 1.6,
+            "e": 2.4,
+            "label": "delegate"
+          },
+          {
+            "a": "main",
+            "b": "qa",
+            "s": 1.7,
+            "e": 2.5,
+            "label": "delegate"
+          },
+          {
+            "a": "be",
+            "b": "main",
+            "s": 4.8,
+            "e": 5.6,
+            "label": "~500 tokens",
+            "tone": "ok"
+          },
+          {
+            "a": "fe",
+            "b": "main",
+            "s": 5.0,
+            "e": 5.8,
+            "label": "~300 tokens",
+            "tone": "ok"
+          },
+          {
+            "a": "qa",
+            "b": "main",
+            "s": 5.2,
+            "e": 6.0,
+            "label": "~400 tokens",
+            "tone": "ok"
+          }
+        ],
+        "counters": [
+          {
+            "x": 150,
+            "y": 740,
+            "label": "files read",
+            "from": 0,
+            "to": 50,
+            "at": 2.4,
+            "dur": 2.0
+          },
+          {
+            "x": 1390,
+            "y": 740,
+            "label": "tests written",
+            "from": 0,
+            "to": 200,
+            "at": 2.6,
+            "dur": 2.0
+          }
+        ],
+        "states": [
+          {
+            "node": "fe",
+            "at": 2.5,
+            "sub": "generating types…"
+          },
+          {
+            "node": "fe",
+            "at": 3.6,
+            "sub": "building forms…"
+          },
+          {
+            "node": "be",
+            "at": 4.6,
+            "badge": "done",
+            "tone": "ok"
+          },
+          {
+            "node": "fe",
+            "at": 4.6,
+            "sub": "types + forms",
+            "badge": "done",
+            "tone": "ok"
+          },
+          {
+            "node": "qa",
+            "at": 4.7,
+            "badge": "done",
+            "tone": "ok"
+          },
+          {
+            "node": "main",
+            "at": 6.0,
+            "sub": "+ 3 summaries, ~1.2K",
+            "badge": "stays clean",
+            "tone": "ok"
+          }
+        ],
+        "notes": [
+          {
+            "at": 6.3,
+            "text": "The exploring stays in **their** context. About **1.2K tokens** come back.",
+            "y": 900
+          }
+        ]
+      }
+    },
+    {
+      "id": "backpressure-loop",
+      "alt": "Code: an agent writes a Go controller that uses an undefined variable, uid. The hook runs go vet and the error 'undefined: uid' goes back to the agent, which types the missing line, uid := auth.UserID(ctx). The next go vet run passes.",
+      "scene": {
+        "kind": "code",
+        "kicker": "Back pressure",
+        "title": "The hook fails. The agent ^^fixes it^^.",
+        "sideX": 1320,
+        "panes": [
+          {
+            "x": 96,
+            "w": 1170,
+            "h": 500,
+            "file": "order_controller.go",
+            "tag": "written by the agent",
+            "fontSize": 28,
+            "lines": [
+              {
+                "at": 0.4,
+                "text": "func (c *OrderController) Store(ctx http.Context) error {"
+              },
+              {
+                "at": 4.7,
+                "text": "    uid := auth.UserID(ctx)"
+              },
+              {
+                "at": 1.6,
+                "text": "    order, err := c.svc.Create(ctx, uid)"
+              },
+              {
+                "at": 2.5,
+                "text": "    return ctx.JSON(order, err)"
+              },
+              {
+                "at": 3.1,
+                "text": "}"
+              }
+            ],
+            "hl": [
+              {
+                "at": 3.8,
+                "to": 4.7,
+                "from": 2,
+                "until": 2,
+                "tone": "warn"
+              },
+              {
+                "at": 5.6,
+                "from": 1,
+                "until": 1,
+                "tone": "ok"
+              }
+            ],
+            "outputs": [
+              {
+                "at": 3.4,
+                "text": "hook › go vet ./controllers"
+              },
+              {
+                "at": 3.8,
+                "text": "order_controller.go:3: undefined: uid",
+                "tone": "warn"
+              },
+              {
+                "at": 5.6,
+                "text": "hook › go vet ./controllers  ✓ pass",
+                "tone": "ok"
+              }
+            ],
+            "y": 200
+          }
+        ],
+        "side": [
+          {
+            "at": 4.0,
+            "y": 230,
+            "text": "The hook's error goes back to the agent **as context**.",
+            "tone": "warn"
+          },
+          {
+            "at": 5.9,
+            "y": 400,
+            "text": "It adds the missing line. The next run **passes**. No human needed.",
+            "tone": "ok"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sprint-timeline",
+      "alt": "Waterfall of the 16-day sprint, 38 commits: rebrand and multi-tenancy on days 1 to 2, core entities and Kubernetes deploys on days 3 to 4 (in rust, the painful part), groups through the accounting module on days 5 to 6, build fixes and permissions on day 8, migration to UAT on days 12 to 13, and the ledger, journal entries and P&L on days 14 to 16.",
+      "scene": {
+        "kind": "trace",
+        "kicker": "The sprint",
+        "title": "16 days. 38 commits. ^^One harness^^.",
+        "header": "git log · 16 days",
+        "totalMs": 16,
+        "ticks": [
+          0,
+          4,
+          8,
+          12,
+          15
+        ],
+        "tickLabels": [
+          "day 1",
+          "day 5",
+          "day 9",
+          "day 13",
+          "day 16"
+        ],
+        "rows": [
+          {
+            "name": "fintech SaaS",
+            "depth": 0,
+            "start": 0,
+            "dur": 16,
+            "label": "38 commits · 304K lines · 24 entities",
+            "at": 0.2
+          },
+          {
+            "name": "rebrand + multi-tenancy",
+            "depth": 1,
+            "start": 0,
+            "dur": 2,
+            "label": "day 1–2",
+            "at": 0.7
+          },
+          {
+            "name": "core entities + K8s deploys",
+            "depth": 1,
+            "start": 2,
+            "dur": 2,
+            "label": "day 3–4",
+            "at": 1.3,
+            "failAt": 2.1,
+            "failLabel": "K8s fights"
+          },
+          {
+            "name": "groups → accounting module",
+            "depth": 1,
+            "start": 4,
+            "dur": 2,
+            "label": "135 files",
+            "at": 2.5
+          },
+          {
+            "name": "day 8: build fixes + permissions",
+            "depth": 1,
+            "start": 7,
+            "dur": 1,
+            "label": "",
+            "at": 3.1
+          },
+          {
+            "name": "migration → UAT ready",
+            "depth": 1,
+            "start": 11,
+            "dur": 2,
+            "label": "day 12–13",
+            "at": 3.7
+          },
+          {
+            "name": "ledger, journals, P&L",
+            "depth": 1,
+            "start": 13,
+            "dur": 3,
+            "label": "day 14–16",
+            "at": 4.3
+          }
+        ],
+        "notes": [
+          {
+            "at": 4.9,
+            "text": "Day 5–6: **20K lines** in 1 commit, 135 files, every entity built the same way.",
+            "y": 985
+          }
+        ]
+      }
+    },
+    {
+      "id": "skill-activation",
+      "alt": "Illustration of 10 prompts each. Without a hook, the agent uses the matching skill 5 times out of 10 and invents its own approach the rest. With the forced-eval hook, it uses the skill 10 out of 10 times.",
+      "play": 5.6,
+      "scene": {
+        "kind": "custom",
+        "name": "Tally",
+        "kicker": "Skill activation · illustration",
+        "title": "From coin flip to ^^every time^^.",
+        "step": 0.2,
+        "legend": [
+          "used your skill",
+          "invented its own"
+        ],
+        "rows": [
+          {
+            "label": "No hook",
+            "sub": "the agent decides whether to look",
+            "at": 0.6,
+            "outcomes": "1001101010"
+          },
+          {
+            "label": "Forced-eval hook",
+            "sub": "YES / NO on every skill, every prompt",
+            "at": 3.0,
+            "outcomes": "1111111111"
+          }
+        ],
+        "notes": [
+          {
+            "at": 5.3,
+            "text": "Same skills, same prompts. One UserPromptSubmit hook makes it **reliable**.",
+            "y": 900
+          }
+        ]
+      }
+    },
+    {
+      "id": "thyma-memory",
+      "alt": "Two lanes. Without memory, sessions 1, 2 and 3 each learn the same Stripe limit again. With Thyma, session 1 writes what it learned to memory, and session 2 reads its memory first and is productive straight away.",
+      "scene": {
+        "kind": "diagram",
+        "kicker": "Thyma",
+        "title": "Memory that ^^survives^^ the session.",
+        "nodes": [
+          {
+            "id": "a1",
+            "x": 150,
+            "y": 250,
+            "w": 360,
+            "h": 130,
+            "title": "Session 1",
+            "icon": "no memory",
+            "sub": "learns the Stripe limit",
+            "at": 0.2
+          },
+          {
+            "id": "a2",
+            "x": 780,
+            "y": 250,
+            "w": 360,
+            "h": 130,
+            "title": "Session 2",
+            "icon": "no memory",
+            "sub": "learns it again",
+            "at": 0.7
+          },
+          {
+            "id": "a3",
+            "x": 1410,
+            "y": 250,
+            "w": 360,
+            "h": 130,
+            "title": "Session 3",
+            "icon": "no memory",
+            "sub": "and again",
+            "at": 1.3
+          },
+          {
+            "id": "b1",
+            "x": 150,
+            "y": 580,
+            "w": 360,
+            "h": 130,
+            "title": "Session 1",
+            "icon": "with thyma",
+            "sub": "learns the Stripe limit",
+            "at": 2.4
+          },
+          {
+            "id": "th",
+            "x": 780,
+            "y": 580,
+            "w": 360,
+            "h": 130,
+            "title": "Thyma",
+            "icon": "persistent memory",
+            "sub": "episodic · semantic · how-to",
+            "at": 2.8,
+            "dark": true
+          },
+          {
+            "id": "b2",
+            "x": 1410,
+            "y": 580,
+            "w": 360,
+            "h": 130,
+            "title": "Session 2",
+            "icon": "with thyma",
+            "sub": "reads memory first",
+            "at": 3.2
+          }
+        ],
+        "edges": [
+          {
+            "a": "a1",
+            "b": "a2",
+            "at": 0.6,
+            "dashed": true,
+            "label": "context lost",
+            "warnAt": 0.6
+          },
+          {
+            "a": "a2",
+            "b": "a3",
+            "at": 1.2,
+            "dashed": true,
+            "label": "context lost",
+            "warnAt": 1.2
+          },
+          {
+            "a": "b1",
+            "b": "th",
+            "at": 2.7
+          },
+          {
+            "a": "th",
+            "b": "b2",
+            "at": 3.1
+          }
+        ],
+        "packets": [
+          {
+            "a": "b1",
+            "b": "th",
+            "s": 3.6,
+            "e": 4.4,
+            "label": "write memory",
+            "tone": "ok"
+          },
+          {
+            "a": "th",
+            "b": "b2",
+            "s": 4.7,
+            "e": 5.5,
+            "label": "read memory",
+            "tone": "ok"
+          }
+        ],
+        "states": [
+          {
+            "node": "a2",
+            "at": 1.0,
+            "badge": "again",
+            "tone": "warn"
+          },
+          {
+            "node": "a3",
+            "at": 1.6,
+            "badge": "again",
+            "tone": "warn"
+          },
+          {
+            "node": "th",
+            "at": 4.4,
+            "badge": "saved",
+            "tone": "ok"
+          },
+          {
+            "node": "b2",
+            "at": 5.5,
+            "badge": "productive",
+            "tone": "ok"
+          }
+        ],
+        "notes": [
+          {
+            "at": 5.8,
+            "text": "Without memory I lost **2–3 days** a sprint re-teaching the agent.",
+            "y": 860
+          }
+        ]
+      }
+    }
+  ]
+}
