@@ -1,6 +1,9 @@
 ---
 import '@fontsource/space-mono/400.css';
 import '@fontsource/space-mono/700.css';
+// Long-form reading text only (article prose and dek). Everything else stays Space Mono.
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/inter/wght-italic.css';
 ---
 
 <style is:inline is:global>
@@ -8,14 +11,19 @@ import '@fontsource/space-mono/700.css';
     --aw-font-sans: 'Space Mono', monospace;
     --aw-font-serif: var(--aw-font-sans);
     --aw-font-heading: var(--aw-font-sans);
+    --aw-font-body: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
     --aw-color-primary: rgb(216 145 33);
+    /* Amber for small text on the light page: #D89121 is 2.3:1 there, this is ~6.2:1. */
+    --aw-color-primary-ink: rgb(146 64 14);
     --aw-color-secondary: rgb(216 145 33);
     --aw-color-accent: rgb(228 221 210);
 
     --aw-color-text-heading: rgb(22 22 22);
     --aw-color-text-default: rgb(22 22 22);
     --aw-color-text-muted: rgb(30 30 30 / 70%);
+    /* Article body copy (Inter). */
+    --aw-color-text-prose: rgb(31 41 55);
     --aw-color-bg-page: rgb(239 239 239);
 
     /* destructive */
@@ -36,14 +44,17 @@ import '@fontsource/space-mono/700.css';
     --aw-font-sans: 'Space Mono', monospace;
     --aw-font-serif: var(--aw-font-sans);
     --aw-font-heading: var(--aw-font-sans);
+    --aw-font-body: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
     --aw-color-primary: rgb(255 219 163);
+    --aw-color-primary-ink: var(--aw-color-primary);
     --aw-color-secondary: rgb(216 145 33);
     --aw-color-accent: rgba(255, 219, 163, 0.09);
 
     --aw-color-text-heading: rgb(248 248 248);
     --aw-color-text-default: rgb(236 236 236);
     --aw-color-text-muted: rgb(255 255 255 / 55%);
+    --aw-color-text-prose: rgb(212 212 216);
     --aw-color-bg-page: var(--aw-color-bg-page-dark);
 
     /* destructive */

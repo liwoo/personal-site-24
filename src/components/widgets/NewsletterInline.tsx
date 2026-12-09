@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import { NEWSLETTER_RECAPTCHA_ACTION } from '~/utils/newsletter';
+import { RecaptchaNotice } from '~/components/common/RecaptchaNotice';
 
 interface Props {
   /** Newsletter list category sent to /api/newsletter. */
@@ -51,7 +52,7 @@ function Form({ category = 'general', title = 'The newsletter', blurb = 'AI engi
       <div className="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-10">
         <div className="lg:flex-1 min-w-0">
           <p className="terminal-label">subscribe</p>
-          <h2 className="mt-1 text-lg font-bold text-heading">{title}</h2>
+          <h2 className="mt-1 text-lg font-bold text-heading text-balance">{title}</h2>
           <p className="mt-1 text-xs text-muted">{blurb}</p>
         </div>
         <form onSubmit={onSubmit} className="lg:flex-1 flex flex-col gap-2" aria-label="Newsletter signup">
@@ -89,6 +90,7 @@ function Form({ category = 'general', title = 'The newsletter', blurb = 'AI engi
               </>
             )}
           </p>
+          <RecaptchaNotice />
         </form>
       </div>
     </div>

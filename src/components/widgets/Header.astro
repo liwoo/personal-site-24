@@ -37,6 +37,7 @@ export interface Props {
 
 const {
   links = [],
+  isSticky = false,
   showToggleTheme = false,
   showRssFeed = false,
   position = 'center',
@@ -45,9 +46,9 @@ const {
 const currentPath = `/${trimSlash(new URL(Astro.url).pathname)}`;
 ---
 
-<header id="header">
+<header id="header" data-aw-sticky-header={isSticky ? '' : undefined}>
   <div class="absolute inset-0 pointer-events-none"></div>
-  <div class="fixed z-20 itemx-center inset-x-0 container-lg text-default py-4 lg:py-12 px-3 md:px-6 mx-auto w-full md:flex md:justify-between">
+  <div class="header-bar fixed z-20 itemx-center inset-x-0 container-lg text-default py-4 lg:py-12 px-3 md:px-6 mx-auto w-full md:flex md:justify-between">
     <div class:list={[{ 'mr-auto rtl:mr-0 rtl:ml-auto': position === 'right' }, 'flex justify-between']}>
       <a class="flex items-center" href={getHomePermalink()}>
         <Logo />

@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import React, { type FormEvent, useRef, useState } from 'react';
 import { toast } from '~/components/ui/use-toast.tsx';
 import { NEWSLETTER_RECAPTCHA_ACTION } from '~/utils/newsletter';
+import { RecaptchaNotice } from '~/components/common/RecaptchaNotice';
 
 interface SignInProps {
   inputs: Input[];
@@ -142,6 +143,7 @@ function SignUp({ inputs, buttonLabel, inline = true }: SignInProps) {
             </label>
           </div>
         </div>
+        <RecaptchaNotice />
       </form>
     </>
   );

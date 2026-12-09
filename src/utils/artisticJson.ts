@@ -171,6 +171,10 @@ function renderTyped(node: Typed): string {
           flds.map(termInput).join('') +
           termButton(label, undefined, true) +
           `<div class="aj-form-status" role="status" aria-live="polite"></div>` +
+          // Google's required reCAPTCHA attribution (the badge is hidden site-wide).
+          `<p class="aj-form-note">This site is protected by reCAPTCHA and the Google ` +
+          `<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and ` +
+          `<a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> apply.</p>` +
           `</form>`
         );
       }

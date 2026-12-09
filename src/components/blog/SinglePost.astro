@@ -23,13 +23,13 @@ const { Content } = post;
 <article>
   {
     post.image && (
-      <div class="container-article pb-8">
+      <div class="container-reading pb-8">
         <div class="glass glass-sheen rounded-xl p-1.5">
           <Image
             src={post.image}
             class="w-full aspect-[16/9] object-cover rounded-lg bg-gray-400 dark:bg-gray-700"
             widths={[400, 768]}
-            sizes="(max-width: 768px) 100vw, 768px"
+            sizes="(max-width: 728px) 100vw, 680px"
             alt={post?.excerpt || ''}
             width={768}
             height={432}
@@ -41,22 +41,23 @@ const { Content } = post;
     )
   }
 
-  <div class="container-article">
-    <NewsletterInline
-      client:visible
-      category={post.category ?? 'general'}
-      title="Enjoying this? Get the next one."
-      blurb="New deep dives in your inbox. No spam, unsubscribe anytime."
-    />
-  </div>
-
+  {/* Type scale, colours, fonts and code styles live under `.post-content` in tailwind.css. */}
   <div
-    class="post-content drop-cap container-article prose prose-lg lg:prose-xl code-block prose-pre:pt-12 prose-pre:border prose-pre:border-gray-500/20 dark:prose-invert prose-headings:text-primary prose-img:w-full prose-img:border prose-img:border-gray-500/20 prose-img:hover:border-primary prose-md prose-headings:font-heading prose-headings:leading-tighter prose-headings:tracking-tighter prose-headings:font-bold prose-a:text-primary prose-a:underline-offset-4 mt-10 prose-headings:scroll-mt-[80px] prose-blockquote:bg-card prose-blockquote:p-4 prose-blockquote:border-primary/50 prose-h3:text-default prose-h4:text-muted prose-hr:border-primary/20"
+    class="post-content drop-cap container-reading prose prose-lg dark:prose-invert code-block mt-10 prose-headings:font-heading prose-headings:scroll-mt-[96px] prose-pre:pt-12 prose-pre:border prose-pre:border-gray-500/20 prose-img:w-full prose-img:border prose-img:border-gray-500/20 prose-img:hover:border-primary prose-a:underline-offset-4 prose-blockquote:bg-card prose-blockquote:p-4 prose-blockquote:border-primary/50 prose-h4:text-muted prose-hr:border-primary/20"
   >
     {Content ? <Content /> : <Fragment set:html={post.content || ''} />}
   </div>
 
-  <footer class="container-article mt-12 flex flex-col gap-6">
+  <div class="container-reading mt-14">
+    <NewsletterInline
+      client:visible
+      category={post.category ?? 'general'}
+      title="Enjoyed this? Get the next one."
+      blurb="New deep dives in your inbox. No spam, unsubscribe anytime."
+    />
+  </div>
+
+  <footer class="container-reading mt-10 flex flex-col gap-6">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <PostTags tags={post.tags} />
       <SocialShare url={url} text={post.title} class="flex items-center shrink-0 text-default" />
