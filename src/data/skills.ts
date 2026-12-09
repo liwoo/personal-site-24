@@ -73,4 +73,18 @@ export const skills: AgentSkill[] = [
       alt: "A contact sheet of evidence-explainer's example video: zoomed website screenshots, logos, and a diagram explaining how Malawian apps issue Visa cards",
     },
   },
+  {
+    slug: 'camera-longform',
+    name: 'camera-longform',
+    skillName: 'camera-longform',
+    tagline: 'Turns a raw piece-to-camera take into a YouTube deep dive, with the explanation drawn on.',
+    proof: 'A 27-min take on agent drift became a 16-min video with 38 graphic scenes and never more than 3s of plain talking head.',
+    repo: 'https://github.com/liwoo/camera-longform',
+    install: 'git clone https://github.com/liwoo/camera-longform ~/.claude/skills/camera-longform\n~/.claude/skills/camera-longform/scripts/setup_whisper.sh',
+    ask: 'Make the long-form from this footage, with the sources on screen.',
+    image: {
+      src: '~/assets/images/skills/camera-longform.jpg',
+      alt: '4 frames from the agent drift long-form: a highlighted news page, an architecture diagram, a stamped drift alert, and the speaker beside a side panel',
+    },
+  },
 ];
