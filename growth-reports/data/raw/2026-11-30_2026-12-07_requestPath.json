@@ -1,0 +1,93 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-11-30T00:00:00.000Z",
+  "until": "2026-12-07T00:00:00.000Z",
+  "groupBy": [
+   "requestPath"
+  ],
+  "limit": 15
+ },
+ "data": [
+  {
+   "requestPath": "/",
+   "visitors": 52,
+   "pageviews": 69
+  },
+  {
+   "requestPath": "Others",
+   "visitors": 26,
+   "pageviews": 51
+  },
+  {
+   "requestPath": "/about",
+   "visitors": 9,
+   "pageviews": 10
+  },
+  {
+   "requestPath": "/agent-drift",
+   "visitors": 8,
+   "pageviews": 9
+  },
+  {
+   "requestPath": "/speaking",
+   "visitors": 7,
+   "pageviews": 7
+  },
+  {
+   "requestPath": "/7-javascript-alternatives-2021",
+   "visitors": 5,
+   "pageviews": 6
+  },
+  {
+   "requestPath": "/projects",
+   "visitors": 5,
+   "pageviews": 7
+  },
+  {
+   "requestPath": "/skills",
+   "visitors": 5,
+   "pageviews": 10
+  },
+  {
+   "requestPath": "/ai-for-12-million-citizens",
+   "visitors": 4,
+   "pageviews": 4
+  },
+  {
+   "requestPath": "/blog",
+   "visitors": 4,
+   "pageviews": 4
+  },
+  {
+   "requestPath": "/tag/ai-agents",
+   "visitors": 4,
+   "pageviews": 4
+  },
+  {
+   "requestPath": "/contact",
+   "visitors": 3,
+   "pageviews": 4
+  },
+  {
+   "requestPath": "/projects/irembo-ai",
+   "visitors": 3,
+   "pageviews": 3
+  },
+  {
+   "requestPath": "/rag-is-all-you-need-2",
+   "visitors": 3,
+   "pageviews": 3
+  },
+  {
+   "requestPath": "/terms",
+   "visitors": 3,
+   "pageviews": 3
+  },
+  {
+   "requestPath": "/why-your-ai-code-fails-to-scale-pt2",
+   "visitors": 3,
+   "pageviews": 3
+  }
+ ]
+}
