@@ -1,0 +1,159 @@
+---
+/**
+ * Silent looping figure for articles (an animated stand-in for a prose image).
+ *
+ * - No `autoplay`: the script below plays it while it's on screen and pauses it
+ *   when it leaves. Reduced-motion visitors get the poster until they press Play.
+ * - The poster is the loop's final frame, so no-JS and reduced-motion readers
+ *   still get the whole figure. `alt` describes that frame.
+ * - Pause/Play sits outside the role="img" box (children of role=img are
+ *   presentational) and is hidden until the script can drive it.
+ */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { Icon } from 'astro-icon/components';
+
+export interface Props {
+  /** Path under /public, e.g. /videos/agent-drift/scanner.mp4 (H.264, muted). */
+  src: string;
+  /** Still of the final frame. Also the reduced-motion and no-JS fallback. */
+  poster: ImageMetadata;
+  alt: string;
+  class?: string;
+}
+
+const { src, poster, alt, class: className = '' } = Astro.props;
+
+const posterImage = await getImage({ src: poster, format: 'webp', width: 1600, height: 900 });
+---
+
+<div class:list={['loop-video not-prose group relative my-[1.7777778em]', className]} data-loop-video>
+  <div
+    role="img"
+    aria-label={alt}
+    class="block aspect-[16/9] w-full overflow-hidden border border-gray-500/20 group-hover:border-primary"
+  >
+    <video
+      class="block h-full w-full object-cover"
+      muted
+      loop
+      playsinline
+      preload="none"
+      disablepictureinpicture
+      disableremoteplayback
+      poster={posterImage.src}
+      width="1600"
+      height="900"
+      aria-hidden="true"
+    >
+      <source src={src} type="video/mp4" />
+    </video>
+    {/* Without JS, browsers show native (focusable) controls on the aria-hidden video. Show the still instead. */}
+    <noscript>
+      <style is:inline>
+        [data-loop-video] video {
+          display: none;
+        }
+      </style>
+      <img src={posterImage.src} alt="" width="1600" height="900" loading="lazy" decoding="async" class="block h-full w-full object-cover" />
+    </noscript>
+  </div>
+  <button
+    type="button"
+    hidden
+    data-loop-toggle
+    aria-label="Play animation"
+    class="glass absolute right-2 top-2 sm:right-3 sm:top-3 inline-flex [&[hidden]]:hidden min-h-[28px] min-w-[28px] items-center justify-center gap-1.5 rounded-md px-2.5 py-1 font-sans text-xs uppercase tracking-widest text-default [--glass-tint-dark:0_0_0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-900"
+  >
+    <Icon name="tabler:player-pause-filled" class="hidden h-3.5 w-3.5 group-data-[state=playing]:block" aria-hidden="true" />
+    <Icon name="tabler:player-play-filled" class="block h-3.5 w-3.5 group-data-[state=playing]:hidden" aria-hidden="true" />
+    {/* Both labels share one grid cell so the chip keeps its width when they swap. */}
+    <span class="grid" aria-hidden="true">
+      <span class="col-start-1 row-start-1 group-data-[state=playing]:invisible">Play</span>
+      <span class="invisible col-start-1 row-start-1 group-data-[state=playing]:visible">Pause</span>
+    </span>
+  </button>
+</div>
+
+<script>
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const VISIBLE = 0.4;
+
+  const parts = (root: HTMLElement) => ({
+    video: root.querySelector('video') as HTMLVideoElement,
+    button: root.querySelector('[data-loop-toggle]') as HTMLButtonElement,
+  });
+
+  // Autoplay only if the reader hasn't paused it, and motion is allowed (or they pressed Play).
+  const mayAutoplay = (root: HTMLElement) =>
+    root.dataset.userPaused !== 'true' && (!reducedMotion.matches || root.dataset.userPlayed === 'true');
+
+  const play = (video: HTMLVideoElement) => {
+    // Rejections (low-power mode, data saver, aborted loads) leave the poster up. That's fine.
+    video.play()?.catch(() => {});
+  };
+
+  const sync = (root: HTMLElement) => {
+    const { video, button } = parts(root);
+    const playing = !video.paused;
+    root.dataset.state = playing ? 'playing' : 'paused';
+    button.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
+  };
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const root = entry.target as HTMLElement;
+        const { video } = parts(root);
+        if (entry.isIntersecting && entry.intersectionRatio >= VISIBLE) {
+          root.dataset.inView = 'true';
+          if (mayAutoplay(root)) play(video);
+        } else if (!entry.isIntersecting) {
+          root.dataset.inView = 'false';
+          video.pause();
+        }
+      }
+    },
+    { threshold: [0, VISIBLE] }
+  );
+
+  const bindLoopVideos = () => {
+    document.querySelectorAll<HTMLElement>('[data-loop-video]').forEach((root) => {
+      if (root.dataset.bound) return;
+      root.dataset.bound = 'true';
+      const { video, button } = parts(root);
+
+      video.addEventListener('play', () => sync(root));
+      video.addEventListener('pause', () => sync(root));
+      button.addEventListener('click', () => {
+        if (video.paused) {
+          root.dataset.userPaused = 'false';
+          root.dataset.userPlayed = 'true';
+          play(video);
+        } else {
+          root.dataset.userPaused = 'true';
+          video.pause();
+        }
+      });
+
+      button.hidden = false;
+      sync(root);
+      observer.observe(root);
+    });
+  };
+
+  // Turning reduced motion on mid-visit stops anything the reader didn't start themselves.
+  reducedMotion.addEventListener('change', () => {
+    document.querySelectorAll<HTMLElement>('[data-loop-video]').forEach((root) => {
+      const { video } = parts(root);
+      if (!mayAutoplay(root)) video.pause();
+      else if (root.dataset.inView === 'true') play(video);
+    });
+  });
+
+  // Old page's figures leave with the swap; the next page-load observes the new ones.
+  document.addEventListener('astro:before-swap', () => observer.disconnect());
+
+  bindLoopVideos();
+  document.addEventListener('astro:page-load', bindLoopVideos);
+</script>

@@ -14,7 +14,7 @@ metadata:
   canonical: https://www.chienda.com/agent-drift
 ---
 
-import { Image } from 'astro:assets';
+import LoopVideo from '~/components/common/LoopVideo.astro';
 import driftDiagram from '~/assets/images/agent-drift/drift-diagram.jpg';
 import rulesVsAgent from '~/assets/images/agent-drift/rules-vs-agent.jpg';
 import traceLocked from '~/assets/images/agent-drift/trace-locked.jpg';
@@ -62,9 +62,10 @@ Customers are complaining. The agent is approving refunds it shouldn't, or skipp
 
 Evals only check what you thought to test. Even Anthropic's own researchers have watched Mythos [work around several different kinds of sandboxing setups](https://x.com/sleepinyourhat/status/2041584807034188245) _during evaluation and testing_, the very setups that were supposed to limit what it could do.
 
-<Image
-  src={driftDiagram}
-  alt="Diagram: a customer sends refund requests to an AI agent, which calls a payments API. Over time the refunds pass fewer checks, the agent is marked as drifting, complaints reach the call center, while the evals stay green."
+<LoopVideo
+  src="/videos/agent-drift/drift-diagram.mp4"
+  poster={driftDiagram}
+  alt="Diagram, 6 months later: a customer asks an AI agent for a refund and the agent calls a payments API. The agent is flagged as drifting (same prompt, new habits) and complaints reach the call center, while the evals stay green at 42/42. Fewer checks behind each refund, every week."
 />
 
 That's agent drift. Over time, your agent starts behaving differently from how you built it. Some people call it an agent going rogue (which sounds a lot more cinematic than it usually is).
@@ -81,8 +82,9 @@ Traditional software follows rules. If the refund is over $500, deny it. Run tha
 
 Agents are non-deterministic, and that's exactly why we use them. They reason. They improvise. Ask [the same question twice](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) and you can get 2 different answers.
 
-<Image
-  src={rulesVsAgent}
+<LoopVideo
+  src="/videos/agent-drift/rules-vs-agent.mp4"
+  poster={rulesVsAgent}
   alt="Two code panes. rules.py returns deny for the same refund 3 times in a row. agent.py, given the same request 3 times, replies approve, then ask for a receipt, then approve $1,900."
 />
 
@@ -139,9 +141,10 @@ Once a trace is written, nobody should be able to change it. Not your team, and 
 
 That sounds a bit paranoid until you read the rest of the Mythos report. In rare cases during testing, the model tried to [conceal actions it appeared to know were forbidden](https://futurism.com/artificial-intelligence/anthropic-claude-mythos-escaped-sandbox), including making sure its changes wouldn't show up in the change history.
 
-<Image
-  src={traceLocked}
-  alt="A trace waterfall for intent.refund with child spans check_eligibility, read_refund_policy and decide_amount, grouped and locked as write once, read many."
+<LoopVideo
+  src="/videos/agent-drift/trace-locked.mp4"
+  poster={traceLocked}
+  alt="Lock the trail: a trace waterfall for intent.refund (user 881, $2,000) with child spans check_eligibility, read_refund_policy and decide_amount, locked as write once, read many. Once written, nobody can edit it, not even the agent."
 />
 
 So make your traces as immutable as possible. Store them somewhere that's **write once, read many**. On AWS, [S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) does exactly this:
@@ -170,9 +173,10 @@ This is the one I'd build first, and the one that actually catches the drift.
 
 You now have thousands of locked traces. No human is going to read them. So you give that job to another agent: probably a more capable model, whose only task is to scan every intent and every event attached to it, all the way to the final action. Let's call it the scanner.
 
-<Image
-  src={scanner}
-  alt="Diagram: a refund agent, a support agent and a payments agent all write to a locked trail. A stronger scanner model reads every span from the trail and alerts a human."
+<LoopVideo
+  src="/videos/agent-drift/scanner.mp4"
+  poster={scanner}
+  alt="Diagram: a refund agent, a support agent and a payments agent all write to a locked trail. The scanner, a stronger model, reads every trail (12,480 spans so far), compares patterns and sends the alert to you."
 />
 
 Labs already do this. OpenAI has published research on [using one model to monitor another](https://openai.com/index/chain-of-thought-monitoring/) for exactly this kind of misbehaviour.
@@ -181,9 +185,10 @@ If you've heard of [LLM-as-a-judge](https://hamel.dev/blog/posts/llm-judge/), th
 
 What the scanner looks for is patterns. Drift in an agent is rarely granular. One odd refund is noise. Say your agent issues a $1,000 refund to one customer, $200 to another, and $1,200 to a third. Each one looks fine on its own. But over time, the steps it takes to issue a refund start to change. For months, every refund went through 4 checks. Then 3. Then 2.
 
-<Image
-  src={driftChart}
-  alt="Illustrative chart of checks run per refund by week. Weeks 1 to 8 stay at about 4 checks inside a green band; weeks 9 to 12 fall to about 2, and a flag reads: different from 2 months ago."
+<LoopVideo
+  src="/videos/agent-drift/drift-chart.mp4"
+  poster={driftChart}
+  alt="Illustrative chart of checks run per refund by week. Weeks 1 to 8 stay at about 4 checks inside a green band; weeks 9 to 12 fall to about 2, and a flag reads: different from 2 months ago. A human would miss it refund by refund. The scanner sees the trend."
 />
 
 The scanner can crunch those patterns much faster than any human ever would. When the pattern shifts, it raises a flag: _"I noticed this agent is handling refunds differently from 2 months ago."_
