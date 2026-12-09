@@ -12,9 +12,11 @@ tags:
   - ai
 canonical: https://www.chienda.com/rag-is-all-you-need-2
 ---
-import { Image } from 'astro:assets';
-import vector from '~/assets/images/rag/vector-space.svg';
-import pipeline from '~/assets/images/rag/rag-pipeline.svg';
+import LoopVideo from '~/components/common/LoopVideo.astro';
+import vectorSpace from '~/assets/images/rag/vector-space.jpg';
+import vectorSpaceDark from '~/assets/images/rag/vector-space-dark.jpg';
+import ragPipeline from '~/assets/images/rag/rag-pipeline.jpg';
+import ragPipelineDark from '~/assets/images/rag/rag-pipeline-dark.jpg';
 
 ---
 
@@ -38,10 +40,12 @@ If I throw in the word "chair" and ask you which one's most related, you'd proba
 
 But if I asked you *why*, you might start talking about how chairs and tables go together during meals, or how they're both made of wood. But basketball boards are made of wood too. And you sit near lamps all the time. See how messy this gets?
 
-<Image
-  src={vector}
-  alt="Vector Illustration of embedded words"
-  height={400}
+<LoopVideo
+  src="/videos/rag/vector-space.mp4"
+  poster={vectorSpace}
+  srcDark="/videos/rag/vector-space-dark.mp4"
+  posterDark={vectorSpaceDark}
+  alt="Simplified 2D vector space. The words table, lamp, flower and basketball sit at different points. The word chair lands next to table, and of the lines measured from chair to every word, the one to table is shortest, marked nearest: table. Basketball is furthest away."
 />
 
 NLP researchers have been grinding away at better ways to handle these nuanced relationships. They started with stuff like [bag-of-words](https://machinelearningmastery.com/gentle-introduction-bag-words-model/) (kinda naive, if you ask me), but then [BERT](https://www.techtarget.com/searchenterpriseai/definition/BERT-language-model) came along and changed the whole picture.
@@ -223,10 +227,12 @@ So here's how the whole thing actually works in practice. When someone asks a qu
 3. Use cosine similarity (actually a pretty simple algorithm) to find matches
 4. Pull back maybe the top 10 most relevant chunks of information
 
-<Image
-  src={pipeline}
-  alt="RAG Pipeline illustration"
-  height={400}
+<LoopVideo
+  src="/videos/rag/rag-pipeline.mp4"
+  poster={ragPipeline}
+  srcDark="/videos/rag/rag-pipeline-dark.mp4"
+  posterDark={ragPipelineDark}
+  alt="RAG pipeline in two lanes. Storage: a biology chapter is split and embedded into 6 chunks and stored in the vector database. Query: a student's question about arteries and veins is embedded, compared by cosine similarity against the stored vectors, and the closest chunks come back as the top matches, with chunk 3 ranked first."
 />
 
 There's a whole science to storing these embeddings well. It depends on which LLM you're using, the context window size you're working with, and how much data you can throw at it before things get wonky.
