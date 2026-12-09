@@ -8,6 +8,10 @@
  *   still get the whole figure. `alt` describes that frame.
  * - Pause/Play sits outside the role="img" box (children of role=img are
  *   presentational) and is hidden until the script can drive it.
+ * - Dark variant (`srcDark` + `posterDark`): the theme is a `.dark` class on <html>,
+ *   so `<source media>` can't pick it. Both posters render as <img> overlays that
+ *   CSS shows per theme (no light flash in dark mode), and the script picks and
+ *   swaps the mp4 when the theme changes.
  */
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -18,20 +22,34 @@ export interface Props {
   src: string;
   /** Still of the final frame. Also the reduced-motion and no-JS fallback. */
   poster: ImageMetadata;
+  /** Dark-theme mp4, same duration and size as `src`. */
+  srcDark?: string;
+  /** Dark-theme final frame. */
+  posterDark?: ImageMetadata;
   alt: string;
   class?: string;
 }
 
-const { src, poster, alt, class: className = '' } = Astro.props;
+const { src, poster, srcDark, posterDark, alt, class: className = '' } = Astro.props;
 
-const posterImage = await getImage({ src: poster, format: 'webp', width: 1600, height: 900 });
+const toWebp = (image: ImageMetadata) => getImage({ src: image, format: 'webp', width: 1600, height: 900 });
+const posterImage = await toWebp(poster);
+const posterDarkImage = posterDark ? await toWebp(posterDark) : undefined;
+
+// Overlays only when there's a dark poster. Without one, the native poster does the job.
+const overlay = 'pointer-events-none absolute inset-0 h-full w-full object-cover group-data-[started=true]:invisible';
 ---
 
-<div class:list={['loop-video not-prose group relative my-[1.7777778em]', className]} data-loop-video>
+<div
+  class:list={['loop-video not-prose group relative my-[1.7777778em]', className]}
+  data-loop-video
+  data-src-light={srcDark ? src : undefined}
+  data-src-dark={srcDark}
+>
   <div
     role="img"
     aria-label={alt}
-    class="block aspect-[16/9] w-full overflow-hidden border border-gray-500/20 group-hover:border-primary"
+    class="relative block aspect-[16/9] w-full overflow-hidden border border-gray-500/20 group-hover:border-primary"
   >
     <video
       class="block h-full w-full object-cover"
@@ -41,13 +59,40 @@ const posterImage = await getImage({ src: poster, format: 'webp', width: 1600, h
       preload="none"
       disablepictureinpicture
       disableremoteplayback
-      poster={posterImage.src}
+      poster={posterDarkImage ? undefined : posterImage.src}
       width="1600"
       height="900"
       aria-hidden="true"
     >
       <source src={src} type="video/mp4" />
     </video>
+    {
+      posterDarkImage && (
+        <Fragment>
+          {/* Hidden (display: none) lazy images aren't fetched, so each reader downloads one poster. */}
+          <img
+            src={posterImage.src}
+            alt=""
+            aria-hidden="true"
+            width="1600"
+            height="900"
+            loading="lazy"
+            decoding="async"
+            class={`${overlay} dark:hidden`}
+          />
+          <img
+            src={posterDarkImage.src}
+            alt=""
+            aria-hidden="true"
+            width="1600"
+            height="900"
+            loading="lazy"
+            decoding="async"
+            class={`${overlay} hidden dark:block`}
+          />
+        </Fragment>
+      )
+    }
     {/* Without JS, browsers show native (focusable) controls on the aria-hidden video. Show the still instead. */}
     <noscript>
       <style is:inline>
@@ -55,7 +100,19 @@ const posterImage = await getImage({ src: poster, format: 'webp', width: 1600, h
           display: none;
         }
       </style>
-      <img src={posterImage.src} alt="" width="1600" height="900" loading="lazy" decoding="async" class="block h-full w-full object-cover" />
+      {
+        !posterDarkImage && (
+          <img
+            src={posterImage.src}
+            alt=""
+            width="1600"
+            height="900"
+            loading="lazy"
+            decoding="async"
+            class="block h-full w-full object-cover"
+          />
+        )
+      }
     </noscript>
   </div>
   <button
@@ -81,6 +138,7 @@ const posterImage = await getImage({ src: poster, format: 'webp', width: 1600, h
 
   const parts = (root: HTMLElement) => ({
     video: root.querySelector('video') as HTMLVideoElement,
+    source: root.querySelector('video > source') as HTMLSourceElement,
     button: root.querySelector('[data-loop-toggle]') as HTMLButtonElement,
   });
 
@@ -100,6 +158,45 @@ const posterImage = await getImage({ src: poster, format: 'webp', width: 1600, h
     button.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
   };
 
+  // The mp4 for the current theme, or null when the figure has no dark variant.
+  const themeSrc = (root: HTMLElement) => {
+    const { srcLight, srcDark } = root.dataset;
+    if (!srcLight || !srcDark) return null;
+    return document.documentElement.classList.contains('dark') ? srcDark : srcLight;
+  };
+
+  // A newer swap cancels the listeners of an older one still waiting on its load.
+  const pendingSwap: WeakMap<HTMLElement, AbortController> = new WeakMap();
+
+  const applyThemeSrc = (root: HTMLElement) => {
+    const want = themeSrc(root);
+    const { video, source } = parts(root);
+    if (!want || (video.getAttribute('src') ?? source.getAttribute('src')) === want) return;
+
+    pendingSwap.get(root)?.abort();
+    const started = root.dataset.started === 'true';
+    const time = video.currentTime;
+    const resume = !video.paused;
+
+    if (started) {
+      // The new theme's poster covers the reload, then the new file picks up at the same time.
+      delete root.dataset.started;
+      const swap = new AbortController();
+      pendingSwap.set(root, swap);
+      const once = { once: true, signal: swap.signal };
+      video.preload = 'metadata';
+      video.addEventListener('loadedmetadata', () => (video.currentTime = time), once);
+      video.addEventListener('seeked', () => (root.dataset.started = 'true'), once);
+    }
+
+    // A src attribute overrides <source> and reloads with `preload` respected. (Chrome's load()
+    // ignores preload="none" and buffers the file.) The reload pauses without a pause event, so
+    // resume only what was already playing.
+    video.src = want;
+    if (resume) play(video);
+    sync(root);
+  };
+
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -117,14 +214,23 @@ const posterImage = await getImage({ src: poster, format: 'webp', width: 1600, h
     { threshold: [0, VISIBLE] }
   );
 
+  // One observer for every figure: the theme switcher toggles `.dark` on <html>.
+  const themeObserver = new MutationObserver(() => {
+    document.querySelectorAll<HTMLElement>('[data-loop-video][data-bound]').forEach(applyThemeSrc);
+  });
+
   const bindLoopVideos = () => {
+    let hasDarkVariant = false;
     document.querySelectorAll<HTMLElement>('[data-loop-video]').forEach((root) => {
+      if (root.dataset.srcDark) hasDarkVariant = true;
       if (root.dataset.bound) return;
       root.dataset.bound = 'true';
       const { video, button } = parts(root);
 
       video.addEventListener('play', () => sync(root));
       video.addEventListener('pause', () => sync(root));
+      // First frame is up: drop the poster overlay.
+      video.addEventListener('playing', () => (root.dataset.started = 'true'));
       button.addEventListener('click', () => {
         if (video.paused) {
           root.dataset.userPaused = 'false';
@@ -136,10 +242,15 @@ const posterImage = await getImage({ src: poster, format: 'webp', width: 1600, h
         }
       });
 
+      // preload="none": choosing the src here downloads nothing until it scrolls into view.
+      applyThemeSrc(root);
       button.hidden = false;
       sync(root);
       observer.observe(root);
     });
+    if (hasDarkVariant) {
+      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
   };
 
   // Turning reduced motion on mid-visit stops anything the reader didn't start themselves.
@@ -152,7 +263,10 @@ const posterImage = await getImage({ src: poster, format: 'webp', width: 1600, h
   });
 
   // Old page's figures leave with the swap; the next page-load observes the new ones.
-  document.addEventListener('astro:before-swap', () => observer.disconnect());
+  document.addEventListener('astro:before-swap', () => {
+    observer.disconnect();
+    themeObserver.disconnect();
+  });
 
   bindLoopVideos();
   document.addEventListener('astro:page-load', bindLoopVideos);
