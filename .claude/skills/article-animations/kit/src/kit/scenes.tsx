@@ -39,7 +39,9 @@ export const Diagram: React.FC<SceneProps> = ({s, t}) => {
               <g key={i}>
                 <line x1={x1} y1={y1} x2={x1 + (x2 - x1) * k} y2={y1 + (y2 - y1) * k} stroke={c} strokeWidth={3} strokeDasharray={e.dashed ? '10 8' : undefined} />
                 {k >= 1 && <circle cx={x2} cy={y2} r={6} fill={c} />}
-                {e.label && k >= 1 && <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 14} textAnchor="middle" fontFamily={MONO} fontSize={20} fill={P.muted}>{e.label}</text>}
+                {e.label && k >= 1 && (Math.abs(x2 - x1) < Math.abs(y2 - y1)
+                  ? <text x={(x1 + x2) / 2 + 16} y={(y1 + y2) / 2 + 7} textAnchor="start" fontFamily={MONO} fontSize={20} fill={P.muted}>{e.label}</text>
+                  : <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 14} textAnchor="middle" fontFamily={MONO} fontSize={20} fill={P.muted}>{e.label}</text>)}
               </g>
             );
           })}
@@ -87,7 +89,7 @@ export const Diagram: React.FC<SceneProps> = ({s, t}) => {
 };
 
 // ---------- code: panes that type themselves in, with highlights and run output ----------
-const KW = /^(from|import|def|with|as|for|in|if|elif|else|return|range|not|and|or|True|False|None|const|let|await|async|function|export)$/;
+const KW = /^(from|import|def|with|as|for|in|if|elif|else|return|range|not|and|or|True|False|None|const|let|await|async|function|export|func|package|type|struct|var|nil|defer|go|interface)$/;
 const tokens = (line: string) => {
   const out: [string, string][] = [];
   const re = /(#.*$|\/\/.*$)|(f?"[^"]*"?|'[^']*'?)|(\b\d[\d_.]*\b)|([A-Za-z_][A-Za-z0-9_]*)|(\s+)|(.)/g;
@@ -165,9 +167,9 @@ export const Trace: React.FC<SceneProps> = ({s, t}) => {
     <AbsoluteFill style={{background: P.paper}}>
       <Heading s={s} t={t} />
       {s.header && <div style={{position: 'absolute', left: 96, top: 218, fontFamily: MONO, fontSize: 24, color: P.muted, opacity: k01(t, 0)}}>{s.header}</div>}
-      {[0, 0.25, 0.5, 0.75, 1].map((f, i) => (
-        <div key={i} style={{position: 'absolute', left: ms(f * s.totalMs), top: Y0 - 20, height: s.rows.length * RH + 20, width: 1, background: P.rule}}>
-          <div style={{position: 'absolute', top: -30, left: -30, width: 60, textAlign: 'center', fontFamily: MONO, fontSize: 20, color: P.muted}}>{Math.round(f * s.totalMs)}ms</div>
+      {(s.ticks ?? [0, 0.25, 0.5, 0.75, 1].map((f) => f * s.totalMs)).map((v: number, i: number) => (
+        <div key={i} style={{position: 'absolute', left: ms(v), top: Y0 - 20, height: s.rows.length * RH + 20, width: 1, background: P.rule}}>
+          <div style={{position: 'absolute', top: -30, left: -60, width: 120, textAlign: 'center', fontFamily: MONO, fontSize: 20, color: P.muted}}>{s.tickLabels?.[i] ?? `${Math.round(v)}ms`}</div>
         </div>
       ))}
       {s.rows.map((r: Any, i: number) => {

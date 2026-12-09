@@ -58,7 +58,8 @@ A span waterfall. It builds, can fail, gets grouped and locked, and can reject a
 | Field | |
 |---|---|
 | `header` | A mono line under the heading, e.g. a trace id. |
-| `totalMs` | The scale of the time axis. |
+| `totalMs` | The scale of the time axis. Any unit works (agent-drift used ms, the harness sprint used days). |
+| `ticks`, `tickLabels` | Optional axis ticks in `totalMs` units, with their labels. The default is quarters labelled `<n>ms`. |
 | `rows` | `[{name, depth, start, dur, label, at, failAt?, failLabel?}]`. Depth 0 is the root (ink); children are green and turn rust at `failAt`. Rows are 92 px apart, so fit 6 or fewer. |
 | `groupAt` | Draws a box around the rows. |
 | `lockAt`, `lockLabel?` | The box turns ink and a padlock and chip appear (default chip: `write once · read many`). |
