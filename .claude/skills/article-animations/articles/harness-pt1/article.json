@@ -1,0 +1,39 @@
+{
+  "slug": "harness-pt1",
+  "cover": {
+    "kicker": "liwu codes · harness engineering",
+    "title": "Vibe → ^^harness^^.",
+    "line": "Why your AI-generated code fails to scale. **Part I**"
+  },
+  "figures": [
+    {
+      "id": "spectrum",
+      "alt": "Same model, what you build around it changes. Three columns built around the same model. Vibe coding is the model plus a prompt and produces prototypes. Context engineering adds specs, documentation and architectural guidelines and produces competent code. Harness engineering adds constraints, guardrails and feedback loops on top and produces code that is maintainable at scale. The teams claiming 90%+ AI code work at the harness level.",
+      "play": 6.6,
+      "scene": {
+        "kind": "custom",
+        "name": "Spectrum",
+        "kicker": "The spectrum",
+        "title": "Same model. What you ^^build around it^^ changes.",
+        "stages": [
+          {
+            "title": "Vibe coding", "sub": "the model does most of the thinking", "at": 0.3,
+            "layers": [{"text": "the model", "at": 0.5, "dark": true}, {"text": "your prompt", "at": 0.8}],
+            "out": {"text": "prototypes", "tone": "ghost", "at": 1.2}
+          },
+          {
+            "title": "Context engineering", "sub": "you feed it what it needs", "at": 1.8,
+            "layers": [{"text": "the model", "at": 2.0, "dark": true}, {"text": "your prompt", "at": 2.2}, {"text": "specs", "at": 2.5}, {"text": "documentation", "at": 2.8}, {"text": "architectural guidelines", "at": 3.1}],
+            "out": {"text": "competent code", "tone": "ink", "at": 3.5}
+          },
+          {
+            "title": "^^Harness^^ engineering", "sub": "you build its environment", "at": 4.0,
+            "layers": [{"text": "the model", "at": 4.2, "dark": true}, {"text": "your prompt", "at": 4.35}, {"text": "specs + docs + guidelines", "at": 4.5}, {"text": "constraints", "at": 4.9}, {"text": "guardrails", "at": 5.2}, {"text": "feedback loops", "at": 5.5}],
+            "out": {"text": "maintainable at scale", "tone": "ok", "at": 5.9}
+          }
+        ],
+        "notes": [{"at": 6.3, "text": "The teams claiming 90%+ AI code work at the **harness** level.", "y": 950, "w": 1700}]
+      }
+    }
+  ]
+}
