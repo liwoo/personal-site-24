@@ -3,6 +3,7 @@ publishDate: 2026-12-03T00:00:00Z
 title: "Your AI agent will drift. Here's how to catch it."
 excerpt: "One of the biggest misconceptions I see about AI governance is that it stops harm. But in practice, agents will cause some harm regardless. A better mental model is that governance aims to identify and investigate that harm as close to real time as possible."
 image: ~/assets/images/agent-drift/cover.jpg
+imageDark: ~/assets/images/agent-drift/cover-dark.jpg
 category: Tech
 draft: false
 tags:
@@ -16,10 +17,15 @@ metadata:
 
 import LoopVideo from '~/components/common/LoopVideo.astro';
 import driftDiagram from '~/assets/images/agent-drift/drift-diagram.jpg';
+import driftDiagramDark from '~/assets/images/agent-drift/drift-diagram-dark.jpg';
 import rulesVsAgent from '~/assets/images/agent-drift/rules-vs-agent.jpg';
+import rulesVsAgentDark from '~/assets/images/agent-drift/rules-vs-agent-dark.jpg';
 import traceLocked from '~/assets/images/agent-drift/trace-locked.jpg';
+import traceLockedDark from '~/assets/images/agent-drift/trace-locked-dark.jpg';
 import scanner from '~/assets/images/agent-drift/scanner.jpg';
+import scannerDark from '~/assets/images/agent-drift/scanner-dark.jpg';
 import driftChart from '~/assets/images/agent-drift/drift-chart.jpg';
+import driftChartDark from '~/assets/images/agent-drift/drift-chart-dark.jpg';
 
 Imagine you're eating a sandwich in a park, and you get an email from an AI model that was never supposed to be on the internet.
 
@@ -65,6 +71,8 @@ Evals only check what you thought to test. Even Anthropic's own researchers have
 <LoopVideo
   src="/videos/agent-drift/drift-diagram.mp4"
   poster={driftDiagram}
+  srcDark="/videos/agent-drift/drift-diagram-dark.mp4"
+  posterDark={driftDiagramDark}
   alt="Diagram, 6 months later: a customer asks an AI agent for a refund and the agent calls a payments API. The agent is flagged as drifting (same prompt, new habits) and complaints reach the call center, while the evals stay green at 42/42. Fewer checks behind each refund, every week."
 />
 
@@ -85,6 +93,8 @@ Agents are non-deterministic, and that's exactly why we use them. They reason. T
 <LoopVideo
   src="/videos/agent-drift/rules-vs-agent.mp4"
   poster={rulesVsAgent}
+  srcDark="/videos/agent-drift/rules-vs-agent-dark.mp4"
+  posterDark={rulesVsAgentDark}
   alt="Two code panes. rules.py returns deny for the same refund 3 times in a row. agent.py, given the same request 3 times, replies approve, then ask for a receipt, then approve $1,900."
 />
 
@@ -144,6 +154,8 @@ That sounds a bit paranoid until you read the rest of the Mythos report. In rare
 <LoopVideo
   src="/videos/agent-drift/trace-locked.mp4"
   poster={traceLocked}
+  srcDark="/videos/agent-drift/trace-locked-dark.mp4"
+  posterDark={traceLockedDark}
   alt="Lock the trail: a trace waterfall for intent.refund (user 881, $2,000) with child spans check_eligibility, read_refund_policy and decide_amount, locked as write once, read many. Once written, nobody can edit it, not even the agent."
 />
 
@@ -176,6 +188,8 @@ You now have thousands of locked traces. No human is going to read them. So you 
 <LoopVideo
   src="/videos/agent-drift/scanner.mp4"
   poster={scanner}
+  srcDark="/videos/agent-drift/scanner-dark.mp4"
+  posterDark={scannerDark}
   alt="Diagram: a refund agent, a support agent and a payments agent all write to a locked trail. The scanner, a stronger model, reads every trail (12,480 spans so far), compares patterns and sends the alert to you."
 />
 
@@ -188,6 +202,8 @@ What the scanner looks for is patterns. Drift in an agent is rarely granular. On
 <LoopVideo
   src="/videos/agent-drift/drift-chart.mp4"
   poster={driftChart}
+  srcDark="/videos/agent-drift/drift-chart-dark.mp4"
+  posterDark={driftChartDark}
   alt="Illustrative chart of checks run per refund by week. Weeks 1 to 8 stay at about 4 checks inside a green band; weeks 9 to 12 fall to about 2, and a flag reads: different from 2 months ago. A human would miss it refund by refund. The scanner sees the trend."
 />
 

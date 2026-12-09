@@ -57,6 +57,8 @@ const postCollection = defineCollection({
     excerpt: z.string().optional(),
     commentLink: z.string().optional(),
     image: z.string().optional(),
+    /** Dark-theme cover, shown instead of `image` when `.dark` is on. Same format as `image`. */
+    imageDark: z.string().optional(),
 
     category: z.string().optional(),
     tags: z.array(z.string()).optional(),
