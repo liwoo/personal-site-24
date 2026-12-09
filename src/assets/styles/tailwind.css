@@ -79,6 +79,11 @@
     @apply mx-auto px-6 sm:px-6 max-w-3xl;
   }
 
+  /* Blog posts: a ~680px text column (plus the 24px gutters). */
+  .container-reading {
+    @apply mx-auto px-6 max-w-[45.5rem];
+  }
+
   .bitcoin {
     @apply bg-[#FF914D];
   }
@@ -92,13 +97,133 @@
   }
 }
 
+/* ═══ Article prose ═══
+ * Blog posts (`SinglePost`). Reading text is Inter; headings, code, table
+ * headers and chrome stay Space Mono. Colours come from tokens, so dark mode
+ * follows. Amber text uses `--aw-color-primary-ink` for light-mode contrast. */
+.post-content.prose,
+.dark .post-content.prose {
+  --tw-prose-body: var(--aw-color-text-prose);
+  --tw-prose-headings: var(--aw-color-text-heading);
+  --tw-prose-bold: var(--aw-color-text-heading);
+  --tw-prose-links: var(--aw-color-primary-ink);
+  --tw-prose-code: var(--aw-color-primary-ink);
+  --tw-prose-quotes: var(--aw-color-text-prose);
+  --tw-prose-captions: var(--aw-color-text-muted);
+  --tw-prose-counters: var(--aw-color-text-muted);
+}
+.post-content.prose {
+  max-width: 45.5rem;
+  font-family: var(--aw-font-body);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+@media (min-width: 768px) {
+  .post-content.prose {
+    font-size: 1.125rem;
+  }
+}
+.post-content.prose p {
+  margin-top: 1.25em;
+  margin-bottom: 1.25em;
+  text-wrap: pretty;
+}
+.post-content.prose li {
+  text-wrap: pretty;
+}
+.post-content.prose a {
+  font-weight: 500;
+  text-decoration-color: var(--aw-color-primary);
+  text-decoration-thickness: 1px;
+}
+.post-content.prose a:hover {
+  text-decoration-thickness: 2px;
+}
+.post-content.prose strong {
+  font-weight: 650;
+}
+.post-content.prose figcaption {
+  font-size: 0.875em;
+}
+
+.post-content.prose h2 {
+  margin-top: 3.5rem;
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+/* Terminal-label idiom: a quiet amber `//` before each section heading. */
+.post-content.prose h2::before {
+  content: '//';
+  content: '//' / '';
+  margin-right: 0.5em;
+  font-weight: 400;
+  color: var(--aw-color-primary-ink);
+}
+.post-content.prose h3 {
+  margin-top: 2.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.post-content.prose :is(hr, h2, h3) + :is(h2, h3) {
+  margin-top: 0;
+}
+@media (min-width: 768px) {
+  .post-content.prose h2 {
+    font-size: 1.875rem;
+  }
+  .post-content.prose h3 {
+    font-size: 1.375rem;
+  }
+}
+
+/* Code blocks: compact on phones and bled to the screen edges so more fits. */
+.post-content.prose pre {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  tab-size: 2;
+  margin-left: -1.5rem;
+  margin-right: -1.5rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+  border-left-width: 0;
+  border-right-width: 0;
+  border-radius: 0;
+}
+.post-content.prose pre .code-toolbar {
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+@media (min-width: 640px) {
+  .post-content.prose pre {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-radius: 2px;
+  }
+  .post-content.prose pre .code-toolbar {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
 /* ═══ Inline Code ═══ */
 .post-content :where(code):not(:where(pre code, [class~="not-prose"],[class~="not-prose"] *)) {
   background: var(--aw-color-card-bg);
   border: 1px solid rgba(128, 128, 128, 0.2);
-  padding: 0.15em 0.4em;
-  font-size: 0.85em;
-  color: var(--aw-color-primary);
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
+  color: var(--aw-color-primary-ink);
   font-weight: 600;
 }
 .markdown-content :where(code):not(:where(pre code, [class~="not-prose"],[class~="not-prose"] *)) {
@@ -139,10 +264,10 @@
 .post-content tbody td {
   @apply px-4 py-2.5;
   border: none;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 .post-content tbody td:first-child {
-  @apply font-bold text-primary;
+  @apply font-bold text-primary-ink;
 }
 /* Override prose table styles */
 .post-content :where(thead):not(:where([class~="not-prose"],[class~="not-prose"] *)) {
@@ -152,19 +277,42 @@
   padding: 0.625rem 1rem;
 }
 
-#header.scroll > div:first-child {
-  @apply bg-page md:bg-white/90 md:backdrop-blur-md;
-  box-shadow: none;
-  border-bottom: 1px solid rgb(140 152 164 / 20%);
+/* ═══ Sticky header ═══
+ * The bar is `container-lg` wide, so its scrolled background is a full-bleed
+ * pseudo-element behind it. BasicScripts adds `.scroll` after 60px. */
+#header .header-bar {
+  transition: padding 0.2s ease;
 }
-.dark #header.scroll > div:first-child,
-#header.scroll.dark > div:first-child {
-  @apply bg-page md:bg-[#141414]/90 md:backdrop-blur-md border-b border-gray-500/20;
-  box-shadow: none;
+#header .header-bar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--aw-color-bg-page) 90%, transparent);
+  border-bottom: 1px solid rgb(128 128 128 / 0.22);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
-/* #header.scroll > div:last-child {
-  @apply py-3;
-} */
+#header.scroll .header-bar {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+#header.scroll .header-bar::before {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  #header .header-bar,
+  #header .header-bar::before {
+    transition: none;
+  }
+}
 
 #header.expanded nav {
   position: fixed;
@@ -177,7 +325,7 @@
 
 /* Shiki dual theme: dark mode overrides */
 .dark .astro-code,
-.dark .astro-code span {
+.dark .astro-code span:not(.code-toolbar *) {
   color: var(--shiki-dark) !important;
   background-color: var(--shiki-dark-bg) !important;
 }
@@ -202,7 +350,7 @@
   border-bottom: 1px solid rgba(128, 128, 128, 0.15);
 }
 .code-block pre .code-toolbar .code-lang {
-  color: var(--aw-color-primary);
+  color: var(--aw-color-primary-ink);
 }
 .code-block pre .code-toolbar .code-actions {
   display: flex;
@@ -357,10 +505,18 @@
   background: linear-gradient(to right, transparent, var(--aw-color-primary) 50%, transparent);
 }
 
-/* ═══ Drop Cap ═══ */
-.drop-cap > p:first-of-type::first-letter {
-  @apply text-primary font-bold float-left text-6xl leading-none mr-3 mt-1;
-  font-family: var(--aw-font-sans);
+/* ═══ Drop Cap ═══
+ * Sunk exactly 3 lines with `initial-letter`. Browsers without it get none:
+ * a floated fallback never lines up with the body text. */
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .drop-cap > p:first-of-type::first-letter {
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+    margin-right: 0.6rem;
+    font-family: var(--aw-font-heading);
+    font-weight: 700;
+    color: var(--aw-color-primary-ink);
+  }
 }
 
 /* ═══ Terminal Label ═══ */
@@ -369,6 +525,17 @@
 }
 .terminal-label::before {
   content: '// ';
+}
+/* Post header eyebrow sits on the bare page: use the high-contrast amber. */
+.post-header .terminal-label {
+  color: var(--aw-color-primary-ink);
+}
+
+/* ═══ reCAPTCHA ═══
+ * The floating badge covers content. Hidden only because every form that runs
+ * reCAPTCHA renders Google's attribution (`RecaptchaNotice`, Dev Mode forms). */
+.grecaptcha-badge {
+  visibility: hidden;
 }
 
 /* ═══ Glass surfaces ═══

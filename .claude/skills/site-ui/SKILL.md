@@ -16,6 +16,8 @@ Defined as CSS variables in `src/components/CustomStyles.astro`. Most are mapped
 | Use | Class | Light / dark |
 |---|---|---|
 | Accent, links on hover, focus | `text-primary` / `border-primary` / `bg-primary` | amber `rgb(216 145 33)` / pale amber `rgb(255 219 163)` |
+| Small amber text on the bare light page (article links, inline code, post eyebrow) | `text-primary-ink` / `--aw-color-primary-ink` | dark amber `rgb(146 64 14)` / same as `primary` |
+| Article body copy | `--aw-color-text-prose` | `rgb(31 41 55)` / `rgb(212 212 216)` |
 | Secondary links, prices | `text-secondary` | amber in both |
 | Headings | `text-heading` (see warning below) | near-black / near-white |
 | Body | `text-default` | |
@@ -23,7 +25,8 @@ Defined as CSS variables in `src/components/CustomStyles.astro`. Most are mapped
 | Page bg | `bg-page` | |
 
 - **`text-heading` currently produces no CSS.** There's no `heading` colour in `tailwind.config.cjs`, so headings inherit `text-default` (identical in light mode, slightly dimmer in dark). Keep using it for consistency with existing headings, but don't rely on it to override a parent colour. Making it real (`heading: 'var(--aw-color-text-heading)'` in the config) is a separate UI change that needs dark-mode screenshots.
-- Font is Space Mono everywhere (`--aw-font-sans`, heading and serif alias it). Don't add fonts.
+- Space Mono (`--aw-font-sans`, heading and serif alias it) for everything: chrome, nav, labels, headings, meta, code, buttons.
+- Inter Variable (`--aw-font-body`, `font-body`) only for long-form reading text: article prose (paragraphs, lists, blockquotes, table cells, captions) and the post dek. Don't add other fonts.
 - **Radius is globally 2px.** `tailwind.config.cjs` maps every `rounded-*` (including `rounded-xl` and `rounded-full`) to 2px. Writing `rounded-xl` is fine and conventional here, but it won't make a pill. Raw CSS radii (like `.book-opt`'s `0.6rem`) are the rare exception; don't spread them.
 - The only raw colour allowed outside tokens is the amber tint for hovers and highlights: `rgb(216 145 33 / 0.06–0.55)`. Neutral borders use `border-gray-500/25` or `rgb(128 128 128 / 0.22)`.
 - Every colour decision needs a `dark:` counterpart or must come from a token. Check both modes.
@@ -50,7 +53,7 @@ Sections follow this anatomy (vertical padding varies by section):
 - `terminal-label` is the eyebrow on every section and modal. Lowercase snake_case source text (`book_me`, `flagship`, `hire`).
 - Small meta text: `text-xs uppercase tracking-widest text-muted` (or `tracking-[0.2em]`).
 - Dates and numbers: `tabular-nums`.
-- Containers: `container` (max-w-7xl), `container-lg` (60rem, for lists and reading), `container-article` (prose).
+- Containers: `container` (max-w-7xl), `container-lg` (60rem, for lists and reading), `container-article` (legal/markdown prose), `container-reading` (blog posts, ~680px text column).
 
 ## Buttons and links
 
@@ -65,6 +68,7 @@ Sections follow this anatomy (vertical padding varies by section):
 - **Progressive disclosure:** keep copy to a title and one line. Anything longer goes in `<details class="see-more"><summary><span class="see-more-label">See</span></summary>…</details>`.
 - **View transitions:** the site uses Astro client routing. Any `<script>` that binds DOM must re-run on `astro:page-load` and guard against double binding (`dataset.bound`). Inline scripts that register global listeners need a `window.__xBound` guard (see `CookieConsent`).
 - **Scroll reveal:** wrap below-the-fold home sections in `<div class="scroll-fade-in">` (already wired in `index.astro`).
+- **reCAPTCHA badge is hidden** (`.grecaptcha-badge` in `tailwind.css`). Every form that runs reCAPTCHA must render `<RecaptchaNotice />` (`src/components/common/`), Google's required attribution.
 - **Optional third-party scripts** (analytics, embeds) wait for consent: check `window.__cookieConsent === 'all'` or listen for the `cookie-consent` event.
 - React islands only when there's real state (forms, search). Hydrate with `client:visible` unless it's above the fold. Static content stays `.astro`.
 
@@ -72,7 +76,7 @@ Sections follow this anatomy (vertical padding varies by section):
 
 - Lists of things (booking options, projects, stats, nav) live in `src/data/` and get imported. Don't hardcode repeated items in markup. `HomeImpact`'s `stats` array is the small-scale version of the same idea.
 - **Dev Mode parity:** pages pass a `dev` object to the layout (JSON view of the page, see `index.astro`). If you add or change a meaningful home section, update the `dev` object so the JSON view tells the same story.
-- Page order on home: hero (typewriter card + `Find_out_More` / `Book_me`) → impact strip → newsletter inline → flagship → about → writing → hire CTA. Newsletter goes right after the hero on home and posts.
+- Page order on home: hero (typewriter card + `Find_out_More` / `Book_me`) → impact strip → newsletter inline → flagship → about → writing → hire CTA. Newsletter goes right after the hero on home, and after the article body (before tags and bio) on posts.
 - Copy is short, specific, first-person, with numbers as digits ("12M citizens", "10+ years"). For anything longer than a label, follow the `voice-dna` skill.
 
 ## Accessibility (blocking in review)

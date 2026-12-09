@@ -40,6 +40,7 @@ module.exports = {
       },  
       colors: {
         primary: 'var(--aw-color-primary)',
+        'primary-ink': 'var(--aw-color-primary-ink)',
         secondary: 'var(--aw-color-secondary)',
         accent: 'var(--aw-color-accent)',
         default: 'var(--aw-color-text-default)',
@@ -52,6 +53,7 @@ module.exports = {
         serif: ['var(--aw-font-serif)', ...defaultTheme.fontFamily.mono],
         heading: ['var(--aw-font-heading)', ...defaultTheme.fontFamily.mono],
         mono: ['var(--aw-font-sans)', ...defaultTheme.fontFamily.mono],
+        body: ['var(--aw-font-body)', ...defaultTheme.fontFamily.sans],
       },
       borderRadius: {
         none: '0',

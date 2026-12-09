@@ -128,11 +128,12 @@ const dev = {
 };
 ---
 
-<Layout metadata={metadata} dev={dev}>
+<Layout metadata={metadata} dev={dev} scanlines={false}>
   <PageHeader
     label={post.category ?? 'writing'}
     back={{ href: getBlogPermalink(), text: 'All articles' }}
-    width="container-article"
+    width="container-reading"
+    article
   >
     <Fragment slot="title">{post.title}</Fragment>
     {lede && <Fragment slot="subtitle">{lede}</Fragment>}

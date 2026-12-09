@@ -26,7 +26,9 @@ export interface Props {
   /** Small "← text" link above the eyebrow. */
   back?: { href: string; text?: string };
   /** Match the width of the content below. */
-  width?: 'container' | 'container-lg' | 'container-article';
+  width?: 'container' | 'container-lg' | 'container-article' | 'container-reading';
+  /** Blog post header: dek in the reading font, eyebrow in the high-contrast amber. */
+  article?: boolean;
   class?: string;
 }
 
@@ -34,6 +36,7 @@ const {
   label,
   back,
   width = 'container',
+  article = false,
   class: className,
   title = await Astro.slots.render('title'),
   subtitle = await Astro.slots.render('subtitle'),
@@ -44,7 +47,7 @@ const meta = Astro.slots.has('meta') ? (await Astro.slots.render('meta')).trim()
 const actions = Astro.slots.has('actions') ? (await Astro.slots.render('actions')).trim() : '';
 ---
 
-<header class:list={['page-header not-prose pt-24 md:pt-28 lg:pt-36 pb-8 md:pb-10', width, className]}>
+<header class:list={['page-header not-prose pt-24 md:pt-28 lg:pt-36 pb-8 md:pb-10', width, { 'post-header': article }, className]}>
   {
     back && (
       <a
@@ -65,7 +68,19 @@ const actions = Astro.slots.has('actions') ? (await Astro.slots.render('actions'
       />
     )
   }
-  {subtitle && <p class="mt-3 max-w-2xl text-sm md:text-base text-muted leading-relaxed" set:html={subtitle} />}
+  {
+    subtitle && (
+      <p
+        class:list={[
+          'text-muted',
+          article
+            ? 'mt-4 font-body text-lg md:text-xl leading-normal tracking-normal text-pretty'
+            : 'mt-3 max-w-2xl text-sm md:text-base leading-relaxed',
+        ]}
+        set:html={subtitle}
+      />
+    )
+  }
   {
     meta && <div class="mt-5" set:html={meta} />
   }

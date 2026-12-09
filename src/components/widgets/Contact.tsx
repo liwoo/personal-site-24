@@ -7,6 +7,7 @@ import {useGoogleReCaptcha} from "react-google-recaptcha-v3";
 import {CONTACT_RECAPTCHA_ACTION} from "~/utils/contact";
 import {useToast} from "~/components/ui/use-toast.tsx";
 import {clsx} from "clsx";
+import {RecaptchaNotice} from "~/components/common/RecaptchaNotice";
 
 type Path = "Speaking Engagement" | "Consultancy" | "New Career Opportunity" | "General Enquiries";
 
@@ -762,6 +763,7 @@ const DynamicForm = () => {
             {formLoading ? 'Sending…' : currentPath == "General Enquiries" ? `Send_Message` : `Check_Availability`}
           </button>
         </div>
+        <RecaptchaNotice/>
       </form>
     </>
   );

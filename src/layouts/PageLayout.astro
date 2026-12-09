@@ -11,6 +11,8 @@ import type { MetaData } from '~/types';
 
 export interface Props {
   metadata?: MetaData;
+  /** Passed to Layout. `false` drops the scanline overlay (blog posts). */
+  scanlines?: boolean;
   /** Dev Mode: the artistic-JSON representation of this page. */
   dev?: {
     /** Page-specific sections rendered before the auto routes/social sections. */
@@ -27,7 +29,7 @@ export interface Props {
   };
 }
 
-const { metadata, dev } = Astro.props;
+const { metadata, dev, scanlines = true } = Astro.props;
 
 const path = `/${new URL(Astro.url).pathname.replace(/^\/|\/$/g, '')}`;
 
@@ -60,7 +62,7 @@ const front = dev?.front ?? defaultFront;
 const ctas = dev?.ctas ?? [];
 ---
 
-<Layout metadata={metadata}>
+<Layout metadata={metadata} scanlines={scanlines}>
   <div data-dev-normal>
     <slot name="header">
       <Header {...headerData} isSticky showToggleTheme />
