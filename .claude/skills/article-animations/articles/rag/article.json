@@ -1,0 +1,254 @@
+{
+  "slug": "rag",
+  "figures": [
+    {
+      "id": "vector-space",
+      "alt": "Simplified 2D vector space. The words table, lamp, flower and basketball sit at different points. The word chair lands next to table, and of the lines measured from chair to every word, the one to table is shortest, marked nearest: table. Basketball is furthest away.",
+      "play": 5.4,
+      "scene": {
+        "kind": "custom",
+        "name": "Scatter",
+        "kicker": "Vector space · simplified to 2D",
+        "title": "Close in space means ^^close in meaning^^.",
+        "axes": [
+          "dimension 1",
+          "dimension 2"
+        ],
+        "points": [
+          {
+            "word": "table",
+            "x": 800,
+            "y": 610,
+            "at": 0.5
+          },
+          {
+            "word": "flower",
+            "x": 1180,
+            "y": 320,
+            "at": 0.9
+          },
+          {
+            "word": "lamp",
+            "x": 540,
+            "y": 740,
+            "at": 1.3
+          },
+          {
+            "word": "basketball",
+            "x": 1480,
+            "y": 560,
+            "at": 1.7
+          }
+        ],
+        "query": {
+          "word": "chair",
+          "x": 700,
+          "y": 450,
+          "at": 2.4,
+          "linksAt": 3.0,
+          "nearestAt": 4.4,
+          "nearestText": "nearest: table"
+        },
+        "notes": [
+          {
+            "at": 4.9,
+            "text": "Real models use **512+ dimensions**. The rule holds: close means related.",
+            "y": 960
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-pipeline",
+      "alt": "RAG pipeline in two lanes. Storage: a biology chapter is split and embedded into 6 chunks and stored in the vector database. Query: a student's question about arteries and veins is embedded, compared by cosine similarity against the stored vectors, and the closest chunks come back as the top matches, with chunk 3 ranked first.",
+      "scene": {
+        "kind": "diagram",
+        "kicker": "The pipeline",
+        "title": "Store once. ^^Search^^ on every question.",
+        "nodes": [
+          {
+            "id": "docs",
+            "x": 96,
+            "y": 290,
+            "w": 300,
+            "h": 130,
+            "title": "Documents",
+            "icon": "storage",
+            "sub": "biology chapter 3",
+            "at": 0.2
+          },
+          {
+            "id": "embed",
+            "x": 572,
+            "y": 290,
+            "w": 300,
+            "h": 130,
+            "title": "Embed",
+            "icon": "split + embed",
+            "sub": "chunks → vectors",
+            "at": 0.4
+          },
+          {
+            "id": "db",
+            "x": 1048,
+            "y": 290,
+            "w": 300,
+            "h": 130,
+            "title": "Vector DB",
+            "icon": "ground truth",
+            "sub": "empty",
+            "at": 0.6,
+            "dark": true
+          },
+          {
+            "id": "q",
+            "x": 96,
+            "y": 640,
+            "w": 300,
+            "h": 130,
+            "title": "Question",
+            "icon": "every question",
+            "sub": "arteries → veins?",
+            "at": 3.4
+          },
+          {
+            "id": "qe",
+            "x": 572,
+            "y": 640,
+            "w": 300,
+            "h": 130,
+            "title": "Embed query",
+            "icon": "same model",
+            "sub": "question → vector",
+            "at": 3.6
+          },
+          {
+            "id": "sim",
+            "x": 1048,
+            "y": 640,
+            "w": 300,
+            "h": 130,
+            "title": "Similarity",
+            "icon": "cosine",
+            "sub": "closest vectors",
+            "at": 3.8
+          },
+          {
+            "id": "top",
+            "x": 1524,
+            "y": 640,
+            "w": 300,
+            "h": 130,
+            "title": "Top matches",
+            "icon": "output",
+            "sub": "relevant chunks",
+            "at": 4.0
+          }
+        ],
+        "edges": [
+          {
+            "a": "docs",
+            "b": "embed",
+            "at": 0.5
+          },
+          {
+            "a": "embed",
+            "b": "db",
+            "at": 0.7
+          },
+          {
+            "a": "q",
+            "b": "qe",
+            "at": 3.6
+          },
+          {
+            "a": "qe",
+            "b": "sim",
+            "at": 3.8
+          },
+          {
+            "a": "db",
+            "b": "sim",
+            "at": 3.9,
+            "dashed": true,
+            "label": "search"
+          },
+          {
+            "a": "sim",
+            "b": "top",
+            "at": 4.0
+          }
+        ],
+        "packets": [
+          {
+            "a": "docs",
+            "b": "embed",
+            "s": 1.0,
+            "e": 1.8,
+            "label": "chapter"
+          },
+          {
+            "a": "embed",
+            "b": "db",
+            "s": 1.9,
+            "e": 2.7,
+            "label": "6 vectors",
+            "tone": "ok"
+          },
+          {
+            "a": "q",
+            "b": "qe",
+            "s": 4.5,
+            "e": 5.3,
+            "label": "question"
+          },
+          {
+            "a": "qe",
+            "b": "sim",
+            "s": 5.4,
+            "e": 6.2,
+            "label": "1536 floats"
+          },
+          {
+            "a": "db",
+            "b": "sim",
+            "s": 6.0,
+            "e": 6.7,
+            "label": "6 vectors"
+          },
+          {
+            "a": "sim",
+            "b": "top",
+            "s": 6.9,
+            "e": 7.7,
+            "label": "ranked",
+            "tone": "ok"
+          }
+        ],
+        "states": [
+          {
+            "node": "db",
+            "at": 2.7,
+            "sub": "6 chunks stored",
+            "badge": "ready",
+            "tone": "ok"
+          },
+          {
+            "node": "top",
+            "at": 7.7,
+            "sub": "chunk 3 ranks first",
+            "badge": "found",
+            "tone": "ok"
+          }
+        ],
+        "notes": [
+          {
+            "at": 8.0,
+            "text": "Storage runs **once**. The query path runs on **every** question.",
+            "y": 900
+          }
+        ]
+      }
+    }
+  ]
+}
