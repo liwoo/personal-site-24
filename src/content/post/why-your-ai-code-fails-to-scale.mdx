@@ -2,6 +2,8 @@
 publishDate: 2026-03-01T00:00:00Z
 title: "Here's why your AI-generated code fails to scale - Part I"
 excerpt: The gap between AI coding hype and reality isn't about the models. It's about what you build around them. A look at the spectrum from vibe coding to harness engineering.
+image: ~/assets/images/harness-pt1/cover.jpg
+imageDark: ~/assets/images/harness-pt1/cover-dark.jpg
 category: Tech
 draft: false
 tags:
@@ -11,6 +13,10 @@ tags:
 metadata:
   canonical: https://www.chienda.com/why-your-ai-code-fails-to-scale-pt1
 ---
+
+import LoopVideo from '~/components/common/LoopVideo.astro';
+import spectrum from '~/assets/images/harness-pt1/spectrum.jpg';
+import spectrumDark from '~/assets/images/harness-pt1/spectrum-dark.jpg';
 
 <blockquote class="twitter-tweet">
   <p lang="en" dir="ltr">
@@ -87,6 +93,14 @@ The concept is harness engineering. But to understand why it matters, you need t
 **[Context engineering](https://simonwillison.net/2025/jun/27/context-engineering/)** builds on top of that and starts to bring in things like specifications, documentation, architectural guidelines. All the context that is required for you to build something where you have a very strong grip on what you want. You know what you're building; you're feeding the model what it needs to get there. This is where the output starts to feel less like AI slop and more like something a competent engineer might have written.
 
 **[Harness engineering](https://mitchellh.com/writing/my-ai-adoption-journey)** takes it a step further. You've got the context. You know exactly what you want to build. You're probably working on a [brownfield project](https://www.synopsys.com/glossary/what-is-a-brownfield-project.html). A large codebase, 10 members, 50, 100 members. You want to create a harness, or harnesses, that ensure your codebase is going to be well-maintained using AI tooling for the foreseeable future, while reaping the benefits of these models. Which is obviously rapid development, but in this case, rapid development with high-quality, maintainable outputs. And that's really the distinction.
+
+<LoopVideo
+  src="/videos/harness-pt1/spectrum.mp4"
+  poster={spectrum}
+  srcDark="/videos/harness-pt1/spectrum-dark.mp4"
+  posterDark={spectrumDark}
+  alt="Same model, what you build around it changes. Three columns built around the same model. Vibe coding is the model plus a prompt and produces prototypes. Context engineering adds specs, documentation and architectural guidelines and produces competent code. Harness engineering adds constraints, guardrails and feedback loops on top and produces code that is maintainable at scale. The teams claiming 90%+ AI code work at the harness level."
+/>
 
 That's the answer to the question I opened with. Those engineers at Meta and OpenAI aren't better at prompting. They're not using secret models. They're operating at the harness level. The environment they've built around the model (the constraints, the guardrails, the feedback loops) is what's making the difference.
 

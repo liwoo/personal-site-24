@@ -1,5 +1,11 @@
 {
   "slug": "harness",
+  "cover": {
+    "kicker": "liwu codes · harness engineering",
+    "title": "Build the ^^harness^^.",
+    "size": 150,
+    "line": "Agents, skills, hooks and back pressure. **Part II**"
+  },
   "figures": [
     {
       "id": "harness-architecture",
