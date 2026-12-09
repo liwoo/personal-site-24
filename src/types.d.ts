@@ -24,6 +24,8 @@ export interface Post {
   excerpt?: string;
   /**  */
   image?: ImageMetadata | string;
+  /** Dark-theme cover. The hero swaps to it in dark mode; OG and meta keep `image`. */
+  imageDark?: ImageMetadata | string;
 
   /**  */
   category?: string;
