@@ -15,6 +15,9 @@
  *
  * Props win over slots of the same name. `title` and `subtitle` are rendered
  * as HTML, so keep them to trusted strings from `src/data/` or the page.
+ *
+ * `subtitleMore` is the rest of a longer subtitle, tucked behind a "See more"
+ * disclosure under it (plain text, styled as a continuation of the subtitle).
  */
 import { Icon } from 'astro-icon/components';
 
@@ -23,6 +26,8 @@ export interface Props {
   label?: string;
   title?: string;
   subtitle?: string;
+  /** Rest of the subtitle, behind a "See more" disclosure. Plain text. Omit or leave empty for no control. */
+  subtitleMore?: string;
   /** Small "← text" link above the eyebrow. */
   back?: { href: string; text?: string };
   /** Match the width of the content below. */
@@ -38,6 +43,7 @@ const {
   width = 'container',
   article = false,
   class: className,
+  subtitleMore,
   title = await Astro.slots.render('title'),
   subtitle = await Astro.slots.render('subtitle'),
 } = Astro.props;
@@ -79,6 +85,25 @@ const actions = Astro.slots.has('actions') ? (await Astro.slots.render('actions'
         ]}
         set:html={subtitle}
       />
+    )
+  }
+  {
+    subtitle && subtitleMore && (
+      <details class:list={['see-more', article ? 'mt-3' : 'mt-2']}>
+        <summary>
+          <span class="see-more-label">See</span>
+        </summary>
+        <p
+          class:list={[
+            'text-muted',
+            article
+              ? 'mt-3 font-body text-lg md:text-xl leading-normal tracking-normal text-pretty'
+              : 'mt-2 max-w-2xl text-sm md:text-base leading-relaxed',
+          ]}
+        >
+          {subtitleMore}
+        </p>
+      </details>
     )
   }
   {

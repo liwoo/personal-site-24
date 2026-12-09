@@ -88,8 +88,9 @@ const relatedPosts = related.map((p) => ({
   readingTime: p.readingTime ? `${p.readingTime} min` : null,
 }));
 
-// Header subtitle is the excerpt's first sentence; the full excerpt stays the meta description.
-const [lede] = splitFirstSentence(post.excerpt ?? '');
+// Header subtitle is the excerpt's first sentence; the rest sits behind "See more".
+// The full excerpt stays the meta description.
+const [lede, ledeRest] = splitFirstSentence(post.excerpt ?? '');
 
 const dev = {
   front: [
@@ -133,6 +134,7 @@ const dev = {
     label={post.category ?? 'writing'}
     back={{ href: getBlogPermalink(), text: 'All articles' }}
     width="container-reading"
+    subtitleMore={ledeRest}
     article
   >
     <Fragment slot="title">{post.title}</Fragment>

@@ -663,3 +663,11 @@ details.see-more[open] > summary .see-more-label::after {
 details.see-more:not([open]) > summary .see-more-label::after {
   content: ' more';
 }
+/* Post header sits on the bare page: same high-contrast amber as its eyebrow. */
+.post-header details.see-more > summary {
+  color: var(--aw-color-primary-ink);
+}
+/* Hover lightens like every see-more; keyboard focus keeps the ink and the outline. */
+.post-header details.see-more > summary:hover {
+  color: var(--aw-color-primary);
+}
