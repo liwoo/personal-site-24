@@ -1,0 +1,93 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-11-30T00:00:00.000Z",
+  "until": "2026-12-06T00:00:00.000Z",
+  "groupBy": [
+   "requestPath"
+  ],
+  "limit": 15
+ },
+ "data": [
+  {
+   "requestPath": "/",
+   "visitors": 43,
+   "pageviews": 54
+  },
+  {
+   "requestPath": "Others",
+   "visitors": 15,
+   "pageviews": 31
+  },
+  {
+   "requestPath": "/about",
+   "visitors": 8,
+   "pageviews": 8
+  },
+  {
+   "requestPath": "/agent-drift",
+   "visitors": 7,
+   "pageviews": 8
+  },
+  {
+   "requestPath": "/7-javascript-alternatives-2021",
+   "visitors": 5,
+   "pageviews": 6
+  },
+  {
+   "requestPath": "/speaking",
+   "visitors": 5,
+   "pageviews": 5
+  },
+  {
+   "requestPath": "/blog",
+   "visitors": 4,
+   "pageviews": 4
+  },
+  {
+   "requestPath": "/tag/ai-agents",
+   "visitors": 4,
+   "pageviews": 4
+  },
+  {
+   "requestPath": "/ai-for-12-million-citizens",
+   "visitors": 3,
+   "pageviews": 3
+  },
+  {
+   "requestPath": "/projects",
+   "visitors": 3,
+   "pageviews": 3
+  },
+  {
+   "requestPath": "/rag-is-all-you-need-2",
+   "visitors": 3,
+   "pageviews": 3
+  },
+  {
+   "requestPath": "/skills",
+   "visitors": 3,
+   "pageviews": 8
+  },
+  {
+   "requestPath": "/contact",
+   "visitors": 2,
+   "pageviews": 2
+  },
+  {
+   "requestPath": "/tag/ai-governance",
+   "visitors": 2,
+   "pageviews": 2
+  },
+  {
+   "requestPath": "/tag/coding",
+   "visitors": 2,
+   "pageviews": 2
+  },
+  {
+   "requestPath": "/tag/vibe-coding",
+   "visitors": 2,
+   "pageviews": 2
+  }
+ ]
+}

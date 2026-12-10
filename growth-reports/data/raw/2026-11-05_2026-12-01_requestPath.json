@@ -1,0 +1,93 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-11-05T00:00:00.000Z",
+  "until": "2026-12-01T00:00:00.000Z",
+  "groupBy": [
+   "requestPath"
+  ],
+  "limit": 15
+ },
+ "data": [
+  {
+   "requestPath": "/",
+   "visitors": 155,
+   "pageviews": 227
+  },
+  {
+   "requestPath": "Others",
+   "visitors": 78,
+   "pageviews": 113
+  },
+  {
+   "requestPath": "/ai-for-12-million-citizens",
+   "visitors": 30,
+   "pageviews": 31
+  },
+  {
+   "requestPath": "/speaking",
+   "visitors": 30,
+   "pageviews": 33
+  },
+  {
+   "requestPath": "/contact",
+   "visitors": 28,
+   "pageviews": 29
+  },
+  {
+   "requestPath": "/skills",
+   "visitors": 26,
+   "pageviews": 29
+  },
+  {
+   "requestPath": "/projects",
+   "visitors": 23,
+   "pageviews": 31
+  },
+  {
+   "requestPath": "/blog",
+   "visitors": 22,
+   "pageviews": 24
+  },
+  {
+   "requestPath": "/about",
+   "visitors": 21,
+   "pageviews": 32
+  },
+  {
+   "requestPath": "/7-javascript-alternatives-2021",
+   "visitors": 15,
+   "pageviews": 16
+  },
+  {
+   "requestPath": "/projects/signal",
+   "visitors": 15,
+   "pageviews": 20
+  },
+  {
+   "requestPath": "/why-your-ai-code-fails-to-scale-pt2",
+   "visitors": 11,
+   "pageviews": 11
+  },
+  {
+   "requestPath": "/category/tech",
+   "visitors": 9,
+   "pageviews": 10
+  },
+  {
+   "requestPath": "/channel/UCaum3Yzdl3TbBt8YUeUGZLQ",
+   "visitors": 9,
+   "pageviews": 9
+  },
+  {
+   "requestPath": "/the-rise-of-forward-deployed-engineers",
+   "visitors": 9,
+   "pageviews": 9
+  },
+  {
+   "requestPath": "/the-new-electricity",
+   "visitors": 8,
+   "pageviews": 8
+  }
+ ]
+}
