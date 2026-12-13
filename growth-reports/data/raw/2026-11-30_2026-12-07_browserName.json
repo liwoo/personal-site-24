@@ -1,0 +1,43 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-11-30T00:00:00.000Z",
+  "until": "2026-12-07T00:00:00.000Z",
+  "groupBy": [
+   "browserName"
+  ],
+  "limit": 10
+ },
+ "data": [
+  {
+   "browserName": "Chrome",
+   "visitors": 71,
+   "pageviews": 118
+  },
+  {
+   "browserName": "Chrome Mobile",
+   "visitors": 17,
+   "pageviews": 53
+  },
+  {
+   "browserName": "Firefox",
+   "visitors": 4,
+   "pageviews": 22
+  },
+  {
+   "browserName": "Mobile Safari",
+   "visitors": 2,
+   "pageviews": 2
+  },
+  {
+   "browserName": "Microsoft Edge",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "browserName": "Safari",
+   "visitors": 1,
+   "pageviews": 1
+  }
+ ]
+}
