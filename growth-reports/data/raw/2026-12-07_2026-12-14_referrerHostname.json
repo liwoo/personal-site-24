@@ -1,0 +1,63 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-12-07T00:00:00.000Z",
+  "until": "2026-12-14T00:00:00.000Z",
+  "groupBy": [
+   "referrerHostname"
+  ],
+  "limit": 15
+ },
+ "data": [
+  {
+   "referrerHostname": "",
+   "visitors": 109,
+   "pageviews": 291
+  },
+  {
+   "referrerHostname": "t.co",
+   "visitors": 32,
+   "pageviews": 43
+  },
+  {
+   "referrerHostname": "google.com",
+   "visitors": 8,
+   "pageviews": 10
+  },
+  {
+   "referrerHostname": "linkedin.com",
+   "visitors": 2,
+   "pageviews": 2
+  },
+  {
+   "referrerHostname": "chatgpt.com",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "referrerHostname": "gemini.google.com",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "referrerHostname": "github.com",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "referrerHostname": "google.mw",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "referrerHostname": "governance-house.vercel.app",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "referrerHostname": "startpage.com",
+   "visitors": 1,
+   "pageviews": 1
+  }
+ ]
+}

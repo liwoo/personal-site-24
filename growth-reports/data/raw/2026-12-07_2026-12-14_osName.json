@@ -1,0 +1,43 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-12-07T00:00:00.000Z",
+  "until": "2026-12-14T00:00:00.000Z",
+  "groupBy": [
+   "osName"
+  ],
+  "limit": 10
+ },
+ "data": [
+  {
+   "osName": "Windows",
+   "visitors": 63,
+   "pageviews": 91
+  },
+  {
+   "osName": "Android",
+   "visitors": 34,
+   "pageviews": 129
+  },
+  {
+   "osName": "Mac",
+   "visitors": 17,
+   "pageviews": 57
+  },
+  {
+   "osName": "iOS",
+   "visitors": 11,
+   "pageviews": 29
+  },
+  {
+   "osName": "GNU/Linux",
+   "visitors": 9,
+   "pageviews": 43
+  },
+  {
+   "osName": "",
+   "visitors": 3,
+   "pageviews": 3
+  }
+ ]
+}
