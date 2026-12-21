@@ -1,0 +1,38 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-12-14T00:00:00.000Z",
+  "until": "2026-12-21T00:00:00.000Z",
+  "groupBy": [
+   "browserName"
+  ],
+  "limit": 10
+ },
+ "data": [
+  {
+   "browserName": "Chrome",
+   "visitors": 68,
+   "pageviews": 91
+  },
+  {
+   "browserName": "Chrome Mobile",
+   "visitors": 5,
+   "pageviews": 6
+  },
+  {
+   "browserName": "Mobile Safari",
+   "visitors": 4,
+   "pageviews": 6
+  },
+  {
+   "browserName": "Firefox",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "browserName": "Twitter",
+   "visitors": 1,
+   "pageviews": 2
+  }
+ ]
+}

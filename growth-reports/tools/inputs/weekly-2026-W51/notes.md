@@ -1,0 +1,10 @@
+## Data notes
+
+- Source: Vercel Web Analytics (project `personal-site-24`, team `liwu-pro`), production only. Visitors are unique within each queried period, so weekly numbers are not the sum of daily numbers.
+- Comparison: W51 (14–20 Dec) vs W50 (7–13 Dec). Prior weeks: W48 (23–29 Nov) 104 visitors / 241 page views; W49 (30 Nov – 6 Dec) 96 / 201; W50 (7–13 Dec) 137 / 352.
+- Daily W51: Mon 14 / 20, Tue 12 / 15, Wed 14 / 18, Thu 13 / 13, Fri 5 / 12, Sat 12 / 14, Sun 9 / 14 (visitors / page views). No spike days; W51 reverted to the pre-spike ~80 visitors/week baseline.
+- Previous recommendations: X (`t.co`) dropped back from 32 to 4 visitors after no `chienda.com` links were posted on `@liwucodes` during 14–20 Dec, confirming traffic spikes still depend on active weekly distribution. LinkedIn fell from 2 to 0 and YouTube remained 0. `/contact` returned to the top 15 with 4 visitors (absent in W50), and `/projects/irembo-ai` held steady at 4 visitors / 5 views. Google slipped from 8 to 5 (`google.mw` steady at 1, `search.brave.com` 1); the W50 ChatGPT/Gemini visits (1 each) did not repeat.
+- X context (public `@liwucodes` posts, 14–20 Dec): 24 non-RT posts including strong tech/career reach (16 Dec tech generational-wealth post: 2,027 impressions, 85 likes, 45 bookmarks; 19 Dec engineering-dependencies reply thread; 20 Dec post: 1,575 impressions, 120 likes), none with a `chienda.com` link in the text.
+- Traffic quality note: 67 of 79 visitors were desktop (57 Windows, 68 Chrome) and US/GB/FR/SG/CN averaged ~1.0 page view per visitor, suggesting a meaningful slice of direct desktop traffic is likely automated/bot noise. Malawi (8 visitors, 24 views = 3.0 pages/visitor) was the clearest engaged human cohort.
+- Not available: bounce rate (not exposed by the API), UTM sources (needs Web Analytics Plus, HTTP 402), Speed Insights / Core Web Vitals (needs Observability Plus, HTTP 402).
+- "Direct / unknown" = no referrer. "Other" = long tail grouped by Vercel (15 rows requested for pages and referrers, 10 for audience). `old.chienda.com` sent 1 visitor.
