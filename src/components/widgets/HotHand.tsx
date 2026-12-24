@@ -274,9 +274,15 @@ const FAILURES: Record<'offline' | 'unsupported', { title: string; body: string 
 const HUD = 'glass ![backdrop-filter:none] ![-webkit-backdrop-filter:none]';
 /** Darker, for text that sits over the cabinet's lit sign. */
 const OVER_SIGN = '!bg-black/75';
+/**
+ * How big the self-view is, for it and for whatever has to stay clear of it. Its height is set on
+ * small screens and its width on bigger ones; the camera's shape gives the other.
+ */
+const SELF_VIEW =
+  '[--hh-cam-h:5.5rem] data-[immersive]:[--hh-cam-h:min(9rem,17dvh)] data-[immersive]:landscape:[--hh-cam-h:min(11rem,30dvh)] [--hh-cam-w:min(30%,45vh)] lg:[--hh-cam-w:min(26%,45vh)]';
 /** Bottom of a phone's full screen: above the self-view, or level with it and stopping short of it in landscape. */
 const LOW =
-  'group-data-[immersive]:left-[var(--hh-l)] group-data-[immersive]:right-[var(--hh-r)] group-data-[immersive]:top-auto group-data-[immersive]:bottom-[calc(var(--hh-b)+7.25rem)] group-data-[immersive]:landscape:bottom-[var(--hh-b)] group-data-[immersive]:landscape:right-[calc(var(--hh-r)+10rem)]';
+  'group-data-[immersive]:left-[var(--hh-l)] group-data-[immersive]:right-[var(--hh-r)] group-data-[immersive]:top-auto group-data-[immersive]:bottom-[calc(var(--hh-b)+var(--hh-cam-h)+2.25rem)] group-data-[immersive]:landscape:bottom-[var(--hh-b)] group-data-[immersive]:landscape:right-[calc(var(--hh-r)+var(--hh-cam-h)*1.78+1.25rem)]';
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const CALLOUT_MS = 1800;
 
@@ -643,7 +649,7 @@ function Stage({ poster }: Props) {
       <div
         ref={stageRef}
         // z: over the site header, the cookie bar, the scanlines and any dev toolbar.
-        className={`dark group isolate scroll-mt-16 overflow-hidden bg-dark text-default ${immersive ? 'fixed inset-0 z-[2147483647] h-dvh select-none' : 'absolute inset-0 rounded-xl border border-gray-500/25'}`}
+        className={`dark group isolate scroll-mt-16 overflow-hidden bg-dark text-default ${SELF_VIEW} ${immersive ? 'fixed inset-0 z-[2147483647] h-dvh select-none' : 'absolute inset-0 rounded-xl border border-gray-500/25'}`}
         style={insets(immersive)}
         // It covers the page, so screen readers should treat it as the only thing there.
         role={immersive ? 'dialog' : undefined}
@@ -744,13 +750,13 @@ function Stage({ poster }: Props) {
           above it know how much room to leave.
         */}
         <div
-          className={`absolute bottom-[var(--hh-b)] right-[var(--hh-r)] z-10 w-20 sm:w-40 group-data-[immersive]:w-auto p-1 pointer-events-none ${HUD} ${cameraOn ? '' : 'hidden'}`}
+          className={`absolute bottom-[var(--hh-b)] right-[var(--hh-r)] z-10 sm:w-[var(--hh-cam-w)] group-data-[immersive]:w-auto p-1 pointer-events-none ${HUD} ${cameraOn ? '' : 'hidden'}`}
           data-arcade-preview
         >
           <div className="relative mx-auto w-fit sm:w-auto group-data-[immersive]:w-fit">
             <canvas
               ref={previewRef}
-              className="block aspect-[4/3] h-[3.28rem] w-auto sm:h-auto sm:w-full group-data-[immersive]:h-20 group-data-[immersive]:w-auto"
+              className="block aspect-[4/3] h-[var(--hh-cam-h)] w-auto sm:h-auto sm:w-full group-data-[immersive]:h-[var(--hh-cam-h)] group-data-[immersive]:w-auto"
               aria-hidden="true"
             />
             {outOfFrame && <EdgeWarning edges={copy.warnings[outOfFrame].edges} small />}
@@ -906,7 +912,7 @@ function Coach({
       {charge > 0 && <PowerMeter charge={charge} />}
       {/* Out of the middle, where the raised ball is. On a phone: above the self-view, or beside it in landscape. */}
       <div
-        className={`absolute inset-x-3 bottom-[6.25rem] sm:bottom-auto sm:right-auto sm:top-3 sm:w-80 xl:w-[26rem] ${LOW} group-data-[immersive]:landscape:w-80 flex items-center gap-2 p-2.5 sm:gap-2.5 xl:gap-4 xl:p-3 ${HUD} ${OVER_SIGN} ${standsOut ? '!border-primary' : ''}`}
+        className={`absolute inset-x-3 bottom-[calc(var(--hh-cam-h)+3rem)] sm:bottom-auto sm:right-auto sm:top-3 sm:w-80 xl:w-[26rem] ${LOW} group-data-[immersive]:landscape:w-80 flex items-center gap-2 p-2.5 sm:gap-2.5 xl:gap-4 xl:p-3 ${HUD} ${OVER_SIGN} ${standsOut ? '!border-primary' : ''}`}
         data-arcade-card
       >
         <StepArt step={step} oneHanded={oneHanded} wrist={wrist} mirrored={wrist && shootingHand === 'left'} />
@@ -1077,7 +1083,7 @@ function Hud({ copy, state, callout }: { copy: Copy; state: GameState; callout: 
         the bottom. A phone in landscape has no height to spare, so there they go to the left.
       */}
       <div
-        className={`absolute inset-x-3 flex justify-center text-center group-data-[immersive]:landscape:justify-start ${mode === 'camera' ? `bottom-[6.25rem] sm:inset-x-44 sm:bottom-3 ${LOW}` : 'top-[6.25rem] md:top-3 group-data-[immersive]:left-[var(--hh-l)] group-data-[immersive]:right-[var(--hh-r)] group-data-[immersive]:top-[calc(var(--hh-t)+5.5rem)]'}`}
+        className={`absolute inset-x-3 flex justify-center text-center group-data-[immersive]:landscape:justify-start ${mode === 'camera' ? `bottom-[calc(var(--hh-cam-h)+3rem)] sm:right-[calc(var(--hh-cam-w)+1.5rem)] sm:bottom-3 lg:left-[calc(var(--hh-cam-w)+1.5rem)] ${LOW}` : 'top-[6.25rem] md:top-3 group-data-[immersive]:left-[var(--hh-l)] group-data-[immersive]:right-[var(--hh-r)] group-data-[immersive]:top-[calc(var(--hh-t)+5.5rem)]'}`}
         aria-hidden="true"
         data-arcade-message
       >
@@ -1293,7 +1299,7 @@ interface PanelProps {
   label: string;
   title?: string;
   body?: string;
-  /** On small screens the self-view sits right under the panel: lift the panel clear of it. */
+  /** The self-view is showing: keep clear of it, above it on small screens and beside it on bigger ones. */
   aboveSelfView?: boolean;
   children?: ReactNode;
 }
@@ -1301,12 +1307,14 @@ interface PanelProps {
 function Panel({ label, title, body, aboveSelfView = false, children }: PanelProps) {
   const id = useId();
   return (
-    <div className="absolute inset-0 z-10 flex overflow-y-auto overscroll-contain p-3 pt-16 sm:pt-3 group-data-[immersive]:pl-[var(--hh-l)] group-data-[immersive]:pr-[var(--hh-r)] group-data-[immersive]:pb-[var(--hh-b)] group-data-[immersive]:pt-[calc(var(--hh-t)+3.25rem)] group-data-[immersive]:landscape:pt-[var(--hh-t)] group-data-[immersive]:landscape:pr-[calc(var(--hh-r)+10rem)]">
+    <div
+      className={`absolute inset-0 z-10 flex overflow-y-auto overscroll-contain p-3 pt-16 sm:pt-3 group-data-[immersive]:pl-[var(--hh-l)] group-data-[immersive]:pr-[var(--hh-r)] group-data-[immersive]:pb-[var(--hh-b)] group-data-[immersive]:pt-[calc(var(--hh-t)+3.25rem)] group-data-[immersive]:landscape:pt-[var(--hh-t)] group-data-[immersive]:landscape:pr-[calc(var(--hh-r)+var(--hh-cam-h)*1.78+1.25rem)] ${aboveSelfView ? 'sm:pr-[calc(var(--hh-cam-w)+1.5rem)] xl:pr-3' : ''}`}
+    >
       <div
         role="group"
         tabIndex={-1}
         aria-labelledby={id}
-        className={`glass m-auto ${aboveSelfView ? 'mb-24 group-data-[immersive]:mb-[7.25rem]' : 'mb-[10%]'} sm:mb-auto lg:mb-[12%] group-data-[immersive]:landscape:mb-auto group-data-[immersive]:landscape:py-3 w-full max-w-md rounded-xl px-5 py-5 text-center focus:outline-none animate-in fade-in duration-200 motion-reduce:animate-none`}
+        className={`glass m-auto ${aboveSelfView ? 'mb-[calc(var(--hh-cam-h)+2.25rem)]' : 'mb-[10%]'} sm:mb-auto lg:mb-[12%] group-data-[immersive]:landscape:mb-auto group-data-[immersive]:landscape:py-3 w-full max-w-md rounded-xl px-5 py-5 text-center focus:outline-none animate-in fade-in duration-200 motion-reduce:animate-none`}
         data-arcade-panel
       >
         <div id={id}>

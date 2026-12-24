@@ -30,7 +30,7 @@ export interface Flick {
   speed: number;
   /** Sideways drift against the main motion. Positive is to the player's right. */
   slope: number;
-  /** The tracker blinked during the fold, so it was at least this fast, maybe much faster. */
+  /** The tracker blinked, or saw only part of the fold, so it may well have been faster. */
   patchy?: boolean;
 }
 
@@ -178,6 +178,39 @@ const FOLD = {
   /** The hand we know they shoot with needn't fold as far, but its wrist has to stay up. */
   shooting: { down: 0.45, by: 0.5, driven: { down: 0.75, by: 0.4 }, wristDrop: 0.4 },
 };
+/**
+ * Few people fold that far, and to a camera below the hands a good fold hardly looks like
+ * one. So for the shooting hand a sudden change is enough, within this long, ms.
+ */
+const SNAP = {
+  within: 350,
+  /** On the way up: the fingers come down, or swing up from leaning back under the ball. */
+  rising: { fall: 0.4, swing: 0.45, from: 1.4, back: 0.9 },
+  /** With a still arm: quicker, further, and the knuckles come down too or it's only a fist. */
+  still: { within: 200, fall: 0.6, knuckles: 0.15 },
+  /** The wrist going up this far, in palms, is a rising arm too. Elbows are often out of view. */
+  climb: 0.8,
+  /** A hand has to have been this open to shoot at all. */
+  open: 0.7,
+  /** The start of all that, when the rest of it was a blur. */
+  launch: { climb: 0.4, turn: 0.15 },
+};
+
+/** The shooting end of an arm at one moment. See `FoldDetector.update`. */
+interface Look {
+  t: number;
+  reach: number;
+  knuckles: number;
+  wrist: number;
+  size: number;
+  x: number;
+}
+
+/**
+ * Why a hand looks short: below 0 it's folded forwards, over the front, above 0 it leans back.
+ * Folding brings the fingertips down faster than the knuckles. Fitted to rendered clips of both.
+ */
+const lean = ({ reach, knuckles }: Look) => reach - knuckles * (0.8 + 1.3 * knuckles);
 
 /** What a hand is there for. `either` until we know which one shoots. */
 type Role = 'either' | 'shooting' | 'guide';
@@ -188,7 +221,7 @@ type Role = 'either' | 'shooting' | 'guide';
  * the arms alone never fire, however fast they move.
  */
 export class FoldDetector {
-  private samples: { t: number; reach: number; wrist: number; size: number; x: number }[] = [];
+  private samples: Look[] = [];
   private foldedAt = -1;
 
   reset() {
@@ -197,13 +230,14 @@ export class FoldDetector {
   }
 
   /**
-   * `reach` as above, and `x` how far the fingertips sit to the player's right of the
-   * wrist, both in palm lengths. `wrist` is its height and `size` a palm's length, in
+   * `reach` as above, `knuckles` the same for those, and `x` how far the fingertips sit to the
+   * player's right of the wrist, all in palm lengths. `wrist` is its height and `size` a palm's length, in
    * frame heights: a hand pushed at the camera grows, which mustn't look like sinking.
    */
   update(
     t: number,
     reach: number,
+    knuckles: number,
     wrist: number,
     size: number,
     x: number,
@@ -212,17 +246,18 @@ export class FoldDetector {
     role: Role = 'either'
   ): Flick | null {
     this.samples = this.samples.filter((s) => t - s.t <= FOLD.within);
-    this.samples.push({ t, reach, wrist, size, x });
+    this.samples.push({ t, reach, knuckles, wrist, size, x });
     if (this.foldedAt < 0) {
+      const snapped = role !== 'guide' && this.snapped(driving, role);
       // Leaning back under the ball lowers the fingers too. That's loading, not shooting.
-      if (back) return null;
+      if (back && !snapped) return null;
       // Guide hands get dragged along by the arm next to them, so for those only a full fold will do.
       const eager = role === 'shooting' ? FOLD.shooting : FOLD;
       const { down, by } = driving && role !== 'guide' ? eager.driven : eager;
       // Hidden under the ball until now, and already folded: only a release does that.
       const revealed =
         driving && role !== 'guide' && reach <= 0 && this.samples[0].reach <= FOLD.down && t - this.samples[0].t >= 30;
-      if (!revealed && !this.dropped(down, by, eager.wristDrop)) return null;
+      if (!snapped && !revealed && !this.dropped(down, by, eager.wristDrop)) return null;
       this.foldedAt = t;
     }
     return t - this.foldedAt >= FOLD.finish ? this.take() : null;
@@ -230,16 +265,73 @@ export class FoldDetector {
 
   /**
    * The hand vanished. Folded towards the camera it's hard to see, so that can be a release.
-   * A guide hand just slips off the ball or behind it.
+   * So can flying out of the top of the picture with the arm behind it. A guide hand just
+   * slips off the ball or behind it.
    */
-  lost(role: Role = 'either'): Flick | null {
-    return this.foldedAt >= 0 || (role !== 'guide' && this.dropped(1, 0.4)) ? this.take() : null;
+  lost(role: Role = 'either', driving = false): Flick | null {
+    if (this.foldedAt >= 0) return this.take();
+    // Still folded from the last shot, it hasn't started on this one.
+    if (role === 'guide' || !this.samples.some((s) => s.reach >= SNAP.open)) return null;
+    return this.dropped(1, 0.4) || (driving && this.climbing()) || (role === 'shooting' && this.launched())
+      ? this.take()
+      : null;
+  }
+
+  /** A flick, going by how suddenly the hand changed rather than by where it ended up. */
+  private snapped(driving: boolean, role: Role): boolean {
+    const now = this.samples[this.samples.length - 1];
+    const rising = driving || this.climbing();
+    if (!rising && role !== 'shooting') return false;
+    const recent = this.samples.filter((s) => now.t - s.t <= (rising ? SNAP.within : SNAP.still.within));
+    const top = recent.reduce((a, b) => (b.reach > a.reach ? b : a));
+    const fall = top.reach - now.reach;
+    if (!rising) {
+      const { fall: enough, knuckles } = SNAP.still;
+      const sunk = (top.wrist - now.wrist) / now.size > FOLD.shooting.wristDrop;
+      return fall >= enough && top.knuckles - now.knuckles >= knuckles && !sunk && this.forwards();
+    }
+    const low = recent.reduce((a, b) => (b.reach < a.reach ? b : a));
+    const { fall: enough, swing, from, back } = SNAP.rising;
+    // From leaning back, that is. Fingers that were tipped forwards are only straightening up,
+    // and a hand that was folded right over is coming back from the last shot.
+    const leant =
+      low.knuckles > 0.15 &&
+      low.reach > 0 &&
+      low.reach <= from &&
+      low.reach * now.knuckles > now.reach * low.knuckles * back;
+    return (top.reach >= SNAP.open && fall >= enough && this.forwards()) || (leant && now.reach - low.reach >= swing);
+  }
+
+  /**
+   * Whether it got here by folding forwards. Pointing straight at the camera or straight away
+   * from it look much the same, so go by the way down too.
+   */
+  private forwards(): boolean {
+    const now = this.samples[this.samples.length - 1];
+    const top = this.samples.reduce((a, b) => (b.reach > a.reach ? b : a));
+    const way = this.samples.filter((s) => s.t > top.t && s.knuckles > 0.4 && s.knuckles < 0.85);
+    return way.reduce((sum, s) => sum + lean(s), lean(now)) < 0;
+  }
+
+  /** The hand is on its way up. */
+  private climbing(by = SNAP.climb): boolean {
+    const now = this.samples[this.samples.length - 1];
+    return this.samples.some((s) => now.t - s.t <= SNAP.within && (now.wrist - s.wrist) / now.size >= by);
+  }
+
+  /** On its way up and already turning over when it was last seen, which in a dim room is early. */
+  private launched(): boolean {
+    const now = this.samples[this.samples.length - 1];
+    const turned = this.samples.some(
+      (s) => now.t - s.t <= SNAP.within && Math.abs(now.reach - s.reach) >= SNAP.launch.turn
+    );
+    return turned && this.climbing(SNAP.launch.climb);
   }
 
   /** Whether the fingers have come down to `to`, by at least `by`, with the wrist staying up. */
   private dropped(to: number, by: number, sink = FOLD.wristDrop): boolean {
     const now = this.samples[this.samples.length - 1];
-    if (!now || now.reach > to) return false;
+    if (!now || now.reach > to || !this.forwards()) return false;
     let up = false;
     for (const s of this.samples) {
       if ((s.wrist - now.wrist) / now.size > sink) return false;
@@ -251,16 +343,21 @@ export class FoldDetector {
   private take(): Flick {
     // Only the end of it came into view, which says nothing about how fast it was.
     const whole = this.samples.some((s) => s.reach >= FOLD.up);
+    // Leaning back under the ball, the first half of a flick lifts the fingertips.
     // Fastest stretch of the fold, over long enough to outweigh a noisy frame.
     let best: Flick = { speed: NaN, slope: 0 };
+    const last = this.samples[this.samples.length - 1];
     for (let i = 0; whole && i < this.samples.length; i++) {
       const from = this.samples[i];
       const to = this.samples.find((s) => s.t - from.t >= 60);
       if (!to) break;
-      const fall = from.reach - to.reach;
+      const fall = Math.abs(from.reach - to.reach);
       const speed = (fall * 1000) / (to.t - from.t);
-      if (fall > 0.2 && !(speed <= best.speed))
-        best = { speed, slope: (to.x - from.x) / Math.max(0.5, fall), patchy: to.t - from.t > 110 };
+      if (fall > 0.2 && !(speed <= best.speed)) {
+        // Still open, or still getting faster: the ball left before the wrist was done.
+        const partly = last.reach > FOLD.shooting.driven.down || to === last;
+        best = { speed, slope: (to.x - from.x) / Math.max(0.5, fall), patchy: partly || to.t - from.t > 110 };
+      }
     }
     this.reset();
     return best;
@@ -341,11 +438,10 @@ export class HandReader {
   }
 
   /** Not in this frame, and not for a little while. */
-  lost(t: number, role: Role): Flick | null {
+  lost(t: number, role: Role, driving: boolean): Flick | null {
     if (t - this.seen < 60 || t - this.seen > 400) return null;
-    const shot = this.fold.lost(role);
-    this.fold.reset();
-    return shot;
+    // If it wasn't, remember what it looked like. A quick flick blurs, and then it's back, folded.
+    return this.fold.lost(role, driving);
   }
 
   /** No hand in this frame, but the arm says where its wrist is. */
@@ -378,11 +474,13 @@ export class HandReader {
     this.anchor = { x: raw.x, y: 1 - wrist.y + size * 0.8 };
     const tips = (image[8].x + image[12].x + image[16].x + image[20].x) / 4;
     const height = reach(image, size);
+    const knuckles = (wrist.y - (image[5].y + image[9].y + image[13].y + image[17].y) / 4) / size;
     this.upright = Math.max(-1, Math.min(1, height / 1.6));
     this.cocked = cocked(frame.world);
     this.shot = this.fold.update(
       t,
       height,
+      knuckles,
       1 - wrist.y,
       size,
       // The picture isn't mirrored, the player's view is.
@@ -410,6 +508,13 @@ const SECOND = 160;
 /** Clear looks at a hand that tell left from right, and as many as we keep count of. */
 const PLAIN = 8;
 const SURE = 24;
+/**
+ * After a release nothing counts as a shot for this long, ms. Arms coming down and going back
+ * up look too much like another one.
+ */
+export const BREAK = 2000;
+/** The next ball sets off this much sooner, ms: a moment to land, and one for the hands to settle on it. */
+const TOSS = 500;
 /** Shots in a row by the same hand that settle which one shoots, whatever we were told. */
 const CONVINCED = 2;
 
@@ -418,7 +523,8 @@ const open = (h: HandReader) => h.upright >= 0.6 || (h.cocked && h.upright > -0.
 
 /**
  * Two hands, one ball.
- *  - The next ball arrives by itself as soon as the hands are `ready` for it.
+ *  - The next ball arrives by itself as soon as the hands are `ready` for it, which is
+ *    never before the `BREAK` after a shot is nearly over.
  *  - After that one hand may drop out of view, since a hand hidden behind the
  *    other is normal when gripping a ball.
  *  - Raising the arms only raises the ball: it sets where the shot starts from.
@@ -555,12 +661,11 @@ export class PairReader {
   ready(t: number): boolean {
     const seen = this.hands.filter((h) => t - h.here < 200);
     const since = t - this.shotAt;
-    // Long enough to watch the follow-through, short enough to keep a rhythm.
     const { shooting } = this;
-    if (since < 450 || !seen.length || this.hands.some((_, i) => this.following(t, i))) return false;
+    if (since < BREAK - TOSS || !seen.length || this.hands.some((_, i) => this.following(t, i))) return false;
     if (this.solo) return shooting !== null && t - this.hands[shooting].here < 200;
     // It takes two hands to start with. Later on one may be hidden for a bit.
-    return seen.length === 2 || (since > 1200 && since < 1e4);
+    return seen.length === 2 || since < 1e4;
   }
 
   /** Still holding a follow-through: the hand is folded or, if it can't be seen, its arm is out. */
@@ -586,6 +691,7 @@ export class PairReader {
     this.heldSince = t;
     this.second = null;
     for (const hand of this.hands) hand.rest();
+    for (const arm of this.arms.each) arm.rest();
   }
 
   /** Comes in a little after the hands from the same picture, and less often. */
@@ -613,7 +719,9 @@ export class PairReader {
         const pushed = arm.driving(t) && arm.raised && t - hand.seen > 250;
         if (!pushed || this.role(i) === 'guide') this.blind[i] = Infinity;
         else if (this.blind[i] === Infinity) this.blind[i] = t;
-        return hand.lost(t, this.role(i)) ?? (t - this.blind[i] > 150 ? { speed: NaN, slope: 0 } : null);
+        return (
+          hand.lost(t, this.role(i), arm.driving(t)) ?? (t - this.blind[i] > 150 ? { speed: NaN, slope: 0 } : null)
+        );
       }
       this.blind[i] = Infinity;
       hand.read(frame, aspect, arm.driving(t), this.role(i));
@@ -621,7 +729,8 @@ export class PairReader {
       return hand.shot;
     });
     // The jolt of taking the ball isn't a shot.
-    const release = holding && t - this.heldSince >= 250 ? this.release(t, shots) : null;
+    const settled = t - this.heldSince >= 250 && t - this.shotAt >= BREAK;
+    const release = holding && settled ? this.release(t, shots) : null;
     if (release) {
       result.shot = release.shot;
       result.shooter = release.shooter;
@@ -738,6 +847,27 @@ export class Strength {
       this.log += (flick - this.log) / (this.shots === 1 ? 1.5 : this.shots);
     }
     return flick - this.log;
+  }
+}
+
+/**
+ * What straight looks like for this player. A camera off to one side sees every flick lean
+ * the same way, so like `Strength` the first shots set it, and it keeps up if they move.
+ */
+export class Line {
+  private usual = 0;
+  private shots = 0;
+  reset() {
+    this.usual = 0;
+    this.shots = 0;
+  }
+  /** Sideways drift of this flick, compared with their others. */
+  read({ speed, slope, patchy }: Flick): number {
+    // Nobody saw which way it went.
+    if (Number.isNaN(speed)) return 0;
+    this.shots++;
+    this.usual += (slope - this.usual) * (this.shots === 1 ? 0.75 : Math.max(0.2, 1 / this.shots));
+    return (slope - this.usual) * (patchy ? 0.5 : 1);
   }
 }
 
