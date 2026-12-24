@@ -50,6 +50,7 @@ export const footerData = {
         { text: 'Skills', href: '/skills' },
         { text: 'Music', href: MUSIC_URL },
         { text: 'Speaking', href: '/speaking' },
+        { text: 'Arcade', href: '/arcade' },
       ],
     },
     {

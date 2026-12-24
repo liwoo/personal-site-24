@@ -1,6 +1,6 @@
 ---
 title: 'Privacy'
-updated: '24 November 2026'
+updated: '24 December 2026'
 layout: '~/layouts/MarkdownLayout.astro'
 ---
 
@@ -14,10 +14,12 @@ This is my personal website. I'm Jeremiah Chienda, based in the UK, and I'm the 
 
 **When you browse.** Like every website, the host receives your IP address and browser details to serve the page, and keeps short-lived server logs for security. I also use Vercel Web Analytics, which counts page views without cookies and without identifying you. I see totals, such as how many people read a post, not who read it.
 
+**When you play the [arcade game](/arcade).** The camera is optional. It only turns on after you press the camera button and allow it in your browser. The video is processed on your device by hand and body-pose tracking models this site serves itself. The pose model estimates points across your whole body, including your face, but the game only uses your shoulders, elbows and wrists, plus how clearly it can see your face, to tell whether your arms are really in view. Neither the video nor the tracking points are recorded, uploaded or stored. Quitting the game or leaving the page turns the camera off.
+
 ## Cookies and local storage
 
 - **reCAPTCHA** (Google) runs on the contact and newsletter forms to stop spam. It may set cookies and reads browser and device signals to tell people from bots. See [Google's privacy policy](https://policies.google.com/privacy).
-- **Your settings** are kept in your browser's local storage, not sent to me: your cookie choice, light or dark theme, and whether Dev Mode is on.
+- **Your settings** are kept in your browser's local storage, not sent to me: your cookie choice, light or dark theme, whether Dev Mode is on, and your best score in the arcade game.
 - **Embedded videos and posts.** A few articles embed YouTube videos or posts from X (Twitter). These load from YouTube and X as soon as you open the article, and those services may set their own cookies.
 
 ## Who else processes your data
