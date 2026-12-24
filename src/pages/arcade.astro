@@ -1,0 +1,199 @@
+---
+import { getImage } from 'astro:assets';
+import Layout from '~/layouts/PageLayout.astro';
+import PageHeader from '~/components/widgets/PageHeader.astro';
+import { HotHand, RELEASE_ART, SHOT_ART } from '~/components/widgets/HotHand';
+import { ROUND_SECONDS } from '~/lib/arcade/types';
+import posterImage from '~/assets/images/arcade/poster.jpg';
+import type { MetaData } from '~/types';
+
+export const prerender = true;
+
+const metadata: MetaData = {
+  title: 'Hot Hand',
+  description: `A 3D street-basketball arcade game. Shoot with both hands through the webcam, or with 1 hand and a mini ball on a phone. Mouse, touch and keyboard work too. ${ROUND_SECONDS} seconds a round.`,
+  openGraph: { images: [{ url: '~/assets/images/arcade/poster.jpg' }] },
+};
+
+const poster = await getImage({ src: posterImage, widths: [960, 1600], format: 'webp' });
+
+const steps = [
+  {
+    name: 'Hold',
+    how: 'Keep your hands up and open (just the one on a phone). A ball flies in, then another after every shot. It only drops if your hands leave the picture for 3 seconds.',
+  },
+  {
+    name: 'Lift',
+    how: 'Raise the ball above your eyes with your elbow bent. A higher arm means a higher release, and a deeper bend means more speed.',
+    art: [SHOT_ART.body, SHOT_ART.bent, SHOT_ART.rightAngle, SHOT_ART.up],
+  },
+  {
+    name: 'Release',
+    how: "Straighten your arm and fold the wrist in one motion. The fold lets the ball go. Your other hand stays up as a guide, unless it's holding a phone. If you fall short, bend deeper or snap faster.",
+    art: [RELEASE_ART.guide, RELEASE_ART.folded, RELEASE_ART.arrow],
+  },
+];
+
+/** What the game checks on every camera shot. */
+const form = [
+  { name: 'High', how: 'Let go above your eyes.' },
+  { name: 'Guide', how: 'Keep your other hand up on the ball. Not checked on a phone.' },
+  { name: 'Straight', how: 'Fold your wrist at the hoop, not across it.' },
+  { name: 'Follow', how: 'Stay folded, arm up, once the ball has gone.' },
+];
+const formBonus = "Get them all for +2 on a basket. Miss 1 and it's still +1.";
+
+const phone =
+  'On a phone, hold it up in one hand and shoot a mini ball with the other, left or right. On anything bigger, shoot with both.';
+const wristOnly = "If your elbow isn't in view, you can still shoot with the wrist alone.";
+const regulation = 'The ring is regulation size. So is the ball, at 600 g, except on a phone.';
+const practice =
+  'The first camera round opens with a short practice that learns which hand you shoot with and gets your first shot in.';
+const calibration = 'Your first 3 shots, practice included, tune the game to your strength.';
+
+const otherControls = [
+  { name: 'Mouse or touch', how: 'A ball is waiting. Press it, drag up and let go.' },
+  { name: 'Keyboard', how: 'Left and right arrows aim. Hold Space to charge the ball, release to shoot.' },
+];
+
+const scoring = [
+  { name: 'Bucket or bank', value: '2' },
+  { name: 'Swish', value: '3' },
+  { name: '3 in a row', value: 'x2 + fireball' },
+  { name: '6 in a row', value: 'x3' },
+  { name: 'Good form', value: '+1' },
+  { name: 'Perfect form', value: '+2' },
+];
+
+const toRecord = (items: Array<{ name: string; how: string }>) =>
+  Object.fromEntries(items.map(({ name, how }) => [name.toLowerCase().replaceAll(' ', '_'), how]));
+
+const dev = {
+  front: [
+    { key: 'title', value: '"Hot Hand"', strong: true },
+    { key: 'round', value: `"${ROUND_SECONDS} seconds"` },
+  ],
+  chips: { key: 'play_with', items: ['Both hands', '1 hand on a phone', 'Mouse', 'Touch', 'Keyboard'] },
+  data: {
+    game: {
+      name: 'Hot Hand',
+      what: 'A street-basketball arcade cabinet in the browser',
+      ball: 'FIBA size 7, 600 g',
+      ball_on_a_phone: 'Mini',
+      ring: 'Regulation size',
+      cover: poster.src,
+    },
+    your_hands: { phone, practice, ...toRecord(steps), wrist_only: wristOnly, calibration },
+    form: { ...toRecord(form), bonus: formBonus },
+    other_controls: toRecord(otherControls),
+    scoring: Object.fromEntries(scoring.map(({ name, value }) => [name.toLowerCase().replaceAll(' ', '_'), value])),
+    camera: 'Optional. Video is processed on your device. It is never uploaded or stored.',
+  },
+};
+---
+
+<Layout metadata={metadata} dev={dev}>
+  <PageHeader
+    label="arcade"
+    title="Hot Hand"
+    subtitle={`${ROUND_SECONDS} seconds on the clock. Shoot with your hands through the camera, or drag the ball.`}
+    class="!pb-6"
+  />
+
+  <section class="container" aria-label="Hot Hand game">
+    <HotHand
+      client:load
+      poster={{
+        src: poster.src,
+        srcSet: poster.srcSet.attribute,
+        width: posterImage.width,
+        height: posterImage.height,
+      }}
+    />
+    <noscript><p class="mt-3 text-sm text-muted">The game needs JavaScript. Turn it on to play.</p></noscript>
+  </section>
+
+  <section class="container py-12 lg:py-16">
+    <p class="terminal-label">how_to_play</p>
+    <h2 class="mt-2 text-2xl md:text-3xl font-bold tracking-tight text-heading">Your hands are the controller</h2>
+    <p class="mt-2 max-w-2xl text-sm md:text-base text-muted">{phone}</p>
+
+    <ol class="glass rounded-xl mt-6 grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-500/15">
+      {
+        steps.map(({ name, how, art }, i) => (
+          <li class="flex gap-4 px-4 sm:px-6 py-4">
+            <span class="font-bold text-primary-ink tabular-nums" aria-hidden="true">
+              {i + 1}
+            </span>
+            <div>
+              <h3 class="font-semibold text-default leading-snug">{name}</h3>
+              <p class="mt-1 text-sm text-muted leading-snug">{how}</p>
+            </div>
+            {art && (
+              <svg
+                class="ml-auto w-24 shrink-0 self-center text-primary-ink"
+                viewBox="0 0 120 88"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.25"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                {art.map((d) => (
+                  <path d={d} />
+                ))}
+              </svg>
+            )}
+          </li>
+        ))
+      }
+    </ol>
+    <p class="mt-3 text-sm text-muted">
+      {[practice, calibration, wristOnly, regulation].join(' ')}
+    </p>
+
+    <div class="mt-8 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+      <div>
+        <h3 class="text-xs uppercase tracking-widest text-muted">Release form</h3>
+        <dl class="mt-3 space-y-1.5 text-sm">
+          {
+            form.map(({ name, how }) => (
+              <div>
+                <dt class="mr-1.5 inline font-semibold text-default">{name}.</dt>
+                <dd class="inline text-muted">{how}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p class="mt-3 text-sm text-default">{formBonus}</p>
+      </div>
+      <div>
+        <h3 class="text-xs uppercase tracking-widest text-muted">No camera</h3>
+        <dl class="mt-3 space-y-3 text-sm">
+          {
+            otherControls.map(({ name, how }) => (
+              <div>
+                <dt class="font-semibold text-default">{name}</dt>
+                <dd class="mt-0.5 text-muted">{how}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+      <div>
+        <h3 class="text-xs uppercase tracking-widest text-muted">Scoring</h3>
+        <ul class="mt-3 flex flex-wrap gap-2 text-xs tabular-nums">
+          {
+            scoring.map(({ name, value }) => (
+              <li class="glass px-3 py-1">
+                {name} <strong class="text-primary-ink">{value}</strong>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="mt-3 text-sm text-muted">The form bonus is added after the multiplier. A miss puts the fire out.</p>
+      </div>
+    </div>
+  </section>
+</Layout>
