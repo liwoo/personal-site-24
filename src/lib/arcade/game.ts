@@ -9,6 +9,7 @@ import { bonusFor, FormJudge, type Shooter } from './form';
 import {
   aimFrom,
   assignHands,
+  BREAK,
   distinct,
   Effort,
   fixFor,
@@ -16,6 +17,7 @@ import {
   palmOf,
   ShotDetector,
   FrameGuard,
+  Line,
   Strength,
   type Flick,
   type HandFrame,
@@ -72,6 +74,10 @@ const HAND_TIMEOUT = 1500;
 const REFILL = 0.45;
 /** Seconds without a catch or a shot before a hint appears. */
 const TIP_AFTER = 3;
+/** The arms stay up this long after a shot, for the follow-through, seconds. Then they go to rest. */
+const FOLLOW_THROUGH = 0.6;
+/** Where they rest: as `placeWrist` takes it, low and with the elbows bent. */
+const REST = { y: 0.26, bend: 95 };
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -352,6 +358,7 @@ export const createGame: CreateGame = async (options) => {
   const guard = new FrameGuard();
   /** How hard this player shoots, elbows and wrist together. */
   const effort = new Effort();
+  const line = new Line();
   interface Release {
     judge: FormJudge;
     effort: ReturnType<Effort['read']>;
@@ -393,11 +400,21 @@ export const createGame: CreateGame = async (options) => {
   /** The ball is in their hands, not still on its way. */
   const has = (who: Holder) => !!who.ball && !who.ball.fed;
   const waiting = new Set<Holder>();
+  /** From a shot until the next ball is in the hands. */
+  let between = false;
+  /**
+   * The arms on screen are at rest, whatever the player's are doing: coming down from a shot
+   * isn't playing. The ball lands in them there, and then they follow the player again.
+   */
+  const resting = () => between && elapsed - shotAt > FOLLOW_THROUGH;
+  /** Where the ball sits in resting hands. */
+  const lap = new THREE.Vector3();
   /** The moment a fed ball arrives. */
   const caught = (who: Holder) => {
     progressAt = elapsed;
     sound.grab();
     if (who === pair) {
+      between = false;
       reader.took(performance.now());
       state.hand = 'holding';
     }
@@ -436,6 +453,7 @@ export const createGame: CreateGame = async (options) => {
       releases.set(ball, how);
     } else releases.delete(ball);
     who.ball = who.pending = null;
+    between = who === pair;
     const aim = aimFrom(flick, slope);
     // From further back the same slip of the wrist costs more, so forgive it as much more.
     const near = clamp((HOLD.z - RIM.z) / (ball.p.z - RIM.z), 0.5, 1);
@@ -488,6 +506,15 @@ export const createGame: CreateGame = async (options) => {
     );
   };
 
+  /** Puts the ball on the hands, a little above and beyond the wrists. `y` is their height in the picture. */
+  const placeBall = (out: THREE.Vector3, x: number, y: number, bend: number, shift: number) => {
+    const s = shooting() ? 1 : -1;
+    placeWrist(out, x + (phone ? 0.03 : 0.13) * s, y, bend, shift + BODY.x * s);
+    out.x = x;
+    out.y += phone ? 0.12 : 0.15;
+    out.z -= 0.08;
+  };
+
   /** When the player last caught or shot a ball, for the hints. */
   let progressAt = 0;
 
@@ -511,7 +538,8 @@ export const createGame: CreateGame = async (options) => {
         gloves[1 - mine].active = false;
       }
     }
-    const { drop: gone, shot, shooter } = reader.read(t, slots, aspect, has(pair));
+    // A flick in the countdown isn't a shot, so it mustn't start the wait for the next one.
+    const { drop: gone, shot, shooter } = reader.read(t, slots, aspect, live && has(pair));
 
     const [left, right] = reader.hands;
     // Nobody has two left hands, whatever the tracker says.
@@ -528,14 +556,15 @@ export const createGame: CreateGame = async (options) => {
       const frame = slots[i];
       if (frame) {
         settle();
-        if (!glove.active && !has(pair)) glove.model.wrist.copy(glove.target);
+        const free = !has(pair) && !resting();
+        if (!glove.active && free) glove.model.wrist.copy(glove.target);
         glove.active = true;
-        if (!has(pair)) glove.model.setPose(frame.world, twins || phone ? (i ? 'right' : 'left') : side);
+        if (free) glove.model.setPose(frame.world, twins || phone ? (i ? 'right' : 'left') : side);
       } else if (here === t) {
         // Only its wrist can be seen. If we don't know the hand yet, the other one is a good guess.
         settle();
         const other = slots[1 - i];
-        if (!glove.active && other) {
+        if (!glove.active && other && !resting()) {
           const mirrored = other.world.map(({ x, y, z }) => ({ x: -x, y, z }));
           glove.model.setPose(mirrored, i ? 'right' : 'left');
           glove.model.wrist.copy(glove.target);
@@ -548,13 +577,8 @@ export const createGame: CreateGame = async (options) => {
     });
 
     raised = height(reader.centre.y);
-    // The ball sits on the hands, a little above and beyond the wrists.
-    const x = clamp(wide(reader.centre.x), -0.32, 0.32);
-    const s = shooting() ? 1 : -1;
-    placeWrist(pair.grip, x + (phone ? 0.03 : 0.13) * s, reader.centre.y, crook, lean() + BODY.x * s);
-    pair.grip.x = x;
-    pair.grip.y += (phone ? 0.12 : 0.15) + SAG;
-    pair.grip.z -= 0.08;
+    placeBall(pair.grip, clamp(wide(reader.centre.x), -0.32, 0.32), reader.centre.y, crook, lean());
+    pair.grip.y += SAG;
     const see = (hand: 0 | 1): Shooter => {
       const { upright, anchor, palm } = reader.hands[hand];
       return slots[hand] ? { upright, wrist: anchor.y, size: palm.size } : null;
@@ -562,11 +586,12 @@ export const createGame: CreateGame = async (options) => {
     if (judge) judge.of.watch(t, see(judge.hand));
     if (pair.ball) {
       const ease = practice ? coach.assist : 1;
-      if (shot && live && has(pair)) {
-        judge = { of: new FormJudge(t, shot.slope, reader.guided(t, shooter), see(shooter)), hand: shooter };
+      if (shot) {
+        const slope = line.read(shot);
+        judge = { of: new FormJudge(t, slope, reader.guided(t, shooter), see(shooter)), hand: shooter };
         lastShooter = shooter;
         const power = effort.read(shot, reader.arms.load(t));
-        shoot(pair, power.power * ease, shot.slope * ease, { judge: judge.of, effort: power });
+        shoot(pair, power.power * ease, slope * ease, { judge: judge.of, effort: power });
         state.charge = 0;
       } else if (gone && !pair.pending) drop(pair);
     } else if (reader.ready(t)) {
@@ -600,9 +625,9 @@ export const createGame: CreateGame = async (options) => {
 
     state.hands = gloves.filter((g) => g.active).length as GameState['hands'];
     state.hand = has(pair) ? 'holding' : state.hands ? 'seen' : 'none';
-    // Not straight after a shot: following through out of the picture is good form.
+    // Not between shots: following through out of the picture is good form, and then arms may rest.
     const settling = practice && coach.settling(t, slots.filter(Boolean).length);
-    const watch = (live || state.phase === 'countdown') && elapsed - shotAt > 1 && !settling;
+    const watch = (live || state.phase === 'countdown') && elapsed - shotAt > BREAK / 1000 && !settling;
     if (settling) guard.reset();
     state.shootingHand = reader.shooting === null ? null : reader.shooting ? 'right' : 'left';
     const wanted = phone ? [reader.hands[shooting()]] : reader.hands;
@@ -616,7 +641,10 @@ export const createGame: CreateGame = async (options) => {
   /** Elbows arrive a moment after the hands. They set the power meter. */
   const onArms = (arms: ArmPair | null, t: number) => {
     reader.readArms(t, arms, tracker?.aspect ?? 4 / 3);
-    models.forEach((model, i) => model.setArm(reader.arms.each[i].visible(t) ? reader.arms.each[i].limb : null));
+    models.forEach((model, i) => {
+      const arm = reader.arms.each[i];
+      model.setArm(arm.visible(t) && !resting() ? arm.limb : null);
+    });
     const load = has(pair) && !pair.pending ? reader.arms.load(t) : null;
     const over = load === null ? 0 : effort.loaded(load);
     const level = CHARGE_SWEET + over * (over > 0 ? 1 - CHARGE_SWEET : CHARGE_SWEET * 0.8);
@@ -711,6 +739,7 @@ export const createGame: CreateGame = async (options) => {
       glove.model.hide();
       glove.active = false;
     }
+    between = false;
     reader.rest();
   };
   const stopTracker = () => {
@@ -725,6 +754,7 @@ export const createGame: CreateGame = async (options) => {
   };
   const letGo = () => {
     holders.forEach(drop);
+    between = false;
     judge = null;
     coolDown();
     detector.reset();
@@ -741,6 +771,7 @@ export const createGame: CreateGame = async (options) => {
     lastShooter = 1;
     reader.fit();
     effort.reset();
+    line.reset();
     Object.assign(state, {
       phase: 'tutorial',
       mode: 'camera',
@@ -947,6 +978,9 @@ export const createGame: CreateGame = async (options) => {
     for (const who of holders) release(who);
     if (pair.ball) pair.ball.driven = !!pair.pending || reader.arms.driving(performance.now());
     for (const { ball, grip } of holders) if (ball) ball.grip = { x: grip.x, y: grip.y, z: grip.z };
+    const idle = resting();
+    if (idle) placeBall(lap, 0, REST.y, REST.bend, lean());
+    if (idle && pair.ball) pair.ball.grip = { x: lap.x, y: lap.y + SAG, z: lap.z };
 
     for (const who of holders) if (who.ball?.fed) waiting.add(who);
     world.update(dt);
@@ -971,12 +1005,14 @@ export const createGame: CreateGame = async (options) => {
       if (pair.ball && holding) {
         const { x, y, z } = pair.ball.p;
         model.hold(at.set(x, y, z), i ? 'right' : 'left', model.shoots);
+      } else if (resting()) {
+        model.hold(lap, i ? 'right' : 'left', model.shoots);
       } else if (!active) {
         model.hide();
         continue;
       }
-      const goal = holding ? model.grip : target;
-      const hurry = holding ? mix(14, 90, clamp((elapsed - progressAt) / 0.25, 0, 1)) : 20;
+      const goal = holding || resting() ? model.grip : target;
+      const hurry = holding ? mix(14, 90, clamp((elapsed - progressAt) / 0.25, 0, 1)) : resting() ? 7 : 20;
       model.wrist.lerp(goal, 1 - Math.exp(-dt * hurry));
       model.update(dt, sight);
     }

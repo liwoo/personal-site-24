@@ -8,8 +8,8 @@ import type { Form } from './types';
 const HIGH = 1.5;
 /** Sideways travel of the fingertips for each unit they fall. */
 const STRAIGHT = 0.28;
-/** After the ball leaves: how long to stay folded, ms, and how far the wrist may sink, in palms. */
-const FOLLOW = { ms: 220, upright: 0.45, sink: 0.6 };
+/** After the ball leaves: how long to hold the fold, ms, how far it may open again, and the wrist sink, in palms. */
+const FOLLOW = { ms: 280, opens: 0.35, sink: 0.6 };
 
 /** One look at the shooting hand: `wrist` height and palm `size`, in frame heights. Null when the tracker can't see it. */
 export type Shooter = { upright: number; wrist: number; size: number } | null;
@@ -18,6 +18,8 @@ export class FormJudge {
   /** Height the ball left from, in metres. */
   height = 0;
   private broke = false;
+  /** The furthest it has folded. The ball leaves before the wrist is done. */
+  private folded = Infinity;
   private readonly wrist: number | null;
 
   /** `slope` as in `aimFrom`. */
@@ -34,7 +36,8 @@ export class FormJudge {
   watch(t: number, shooter: Shooter) {
     if (!shooter || t - this.t > FOLLOW.ms) return;
     const sunk = this.wrist !== null && (this.wrist - shooter.wrist) / shooter.size > FOLLOW.sink;
-    if (sunk || shooter.upright > FOLLOW.upright) this.broke = true;
+    this.folded = Math.min(this.folded, shooter.upright);
+    if (sunk || shooter.upright > this.folded + FOLLOW.opens) this.broke = true;
   }
 
   get form(): Form {

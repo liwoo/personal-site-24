@@ -132,6 +132,11 @@ export class ArmReader {
     this.samples.push({ t, bend: this.bend });
   }
 
+  /** A new ball: the bend that went into the last one is spent. */
+  rest() {
+    this.samples = this.samples.slice(-1);
+  }
+
   visible(t: number): boolean {
     return t - this.seen < GAP;
   }
