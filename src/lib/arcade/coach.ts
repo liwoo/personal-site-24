@@ -20,6 +20,8 @@ export interface Glimpse {
   height: number;
   /** Degrees the elbows are bent, or null when they're out of the picture. */
   bend: number | null;
+  /** The marker is off the hoop. */
+  astray: boolean;
 }
 
 /**
@@ -73,7 +75,7 @@ export class Coach {
   private lesson: TutorialHint | null = null;
   private trail: (Glimpse & { t: number; fold: number })[] = [];
 
-  /** Practice shots get straighter with every miss, so nobody is stuck here for good. */
+  /** How far off a practice shot may be. Less with every miss, so nobody is stuck here for good. */
   get assist(): number {
     return [1, 1, 0.4][this.tries] ?? 0;
   }
@@ -213,8 +215,10 @@ export class Coach {
     const deepest = Math.max(...recent.map((s) => s.fold));
     const drop = Math.max(...heights) - height;
     const heave = height - Math.min(...heights);
+    if (recent.length > 8 && recent.every((s) => s.astray)) this.say('aim', t);
+    else if (this.hint === 'aim' && !recent.some((s) => s.astray)) this.say(null, t);
     // Folded, and still holding: say which rule the fold missed.
-    if (recent.length > 8 && recent.filter((s) => s.fold >= 1).length * 2 > recent.length)
+    else if (recent.length > 8 && recent.filter((s) => s.fold >= 1).length * 2 > recent.length)
       this.say(drop > 0.2 ? 'armUp' : 'faster', t);
     else if (deepest > PARTLY && deepest < 1 && fold < deepest - 0.25) this.say(drop > 0.25 ? 'armUp' : 'further', t);
     else if (deepest < PARTLY && (heave > 0.3 || drop > 0.3)) this.say('fold', t);

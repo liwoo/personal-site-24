@@ -52,6 +52,8 @@ export type TutorialHint =
   | 'further'
   | 'faster'
   | 'armUp'
+  /** release: the middle finger points past the hoop. The marker in the scene shows by how much. */
+  | 'aim'
   /** After a practice shot that missed: elbows bent too little or too much, a wrist too slow or too fast, off line. */
   | 'bendMore'
   | 'bendLess'
@@ -86,7 +88,7 @@ export interface Form {
   high: boolean;
   /** The other hand stayed up on the ball. Null when that one is holding the phone. */
   guide: boolean | null;
-  /** The wrist folded straight at the hoop, not across. */
+  /** The middle finger pointed at the hoop: the marker was on it. */
   straight: boolean;
   /** Kept the wrist folded and the arm up after letting go. */
   follow: boolean;

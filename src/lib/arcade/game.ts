@@ -17,11 +17,12 @@ import {
   palmOf,
   ShotDetector,
   FrameGuard,
-  Line,
   Strength,
-  type Flick,
+  type Drag,
   type HandFrame,
 } from './gesture';
+import { Aim, pointing } from './aim';
+import { Marker } from './marker';
 import { span } from './arm';
 import { HandModel, loadHands } from './hand';
 import { isPhone } from './device';
@@ -78,6 +79,10 @@ const TIP_AFTER = 3;
 const FOLLOW_THROUGH = 0.6;
 /** Where they rest: as `placeWrist` takes it, low and with the elbows bent. */
 const REST = { y: 0.26, bend: 95 };
+/** How long the finger can still pull a ball that has just left it, ms. */
+const LAST_TOUCH = 200;
+/** Metres off the middle of the ring that a full-size and a mini ball still drop in from. */
+const ON_TARGET = { full: 0.12, mini: 0.16 };
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -91,9 +96,14 @@ function readBest(): number {
   }
 }
 
-/** Why a miss missed. `power` is the launch speed against a perfect one. */
-function missLabel(shot: Shot, power: number): string {
-  const c = shot.crossing;
+/**
+ * Why a miss missed. `power` is the launch speed against a perfect one, `aside` how far off the
+ * hoop it was aimed, 0 if it was on it, null if there was no aiming.
+ */
+function missLabel(shot: Shot, power: number, aside: number | null): string {
+  // Off the left of the ring a ball can bounce out to the right, so go by the aim. Unless power was further out.
+  if (aside && Math.abs(aside) > Math.abs(power - 1) * 3) return aside < 0 ? 'left' : 'right';
+  const c = aside === null ? shot.crossing : null;
   if (c && Math.abs(c.x) > Math.abs(c.z) && Math.abs(c.x) > 0.1) return c.x < 0 ? 'left' : 'right';
   // Not where it came down: an overhit shot rebounds and lands in front of the ring.
   if (power > 1.02) return 'long';
@@ -133,6 +143,9 @@ export const createGame: CreateGame = async (options) => {
   progress(0.82);
   const models = [0, 1].map(() => new HandModel(kit));
   scene.add(...models.map((model) => model.group));
+  const onTarget = phone ? ON_TARGET.mini : ON_TARGET.full;
+  const marker = new Marker(phone ? 1 : 1.35, onTarget);
+  scene.add(marker.group);
 
   /* ── Light ─────────────────────────────────────────────────────────────── */
 
@@ -296,8 +309,9 @@ export const createGame: CreateGame = async (options) => {
         publish();
       },
       onMiss: (ball, shot) => {
-        const label = missLabel(shot, launchPower);
         const how = releases.get(ball);
+        const aside = how ? (Math.abs(how.to) > onTarget ? how.to : 0) : null;
+        const label = missLabel(shot, launchPower, aside);
         const fix: Fix | null = how && (label === 'short' || label === 'long') ? fixFor(how.effort) : null;
         if (state.phase === 'tutorial') {
           coach.landed(performance.now(), label, false, fix);
@@ -358,10 +372,14 @@ export const createGame: CreateGame = async (options) => {
   const guard = new FrameGuard();
   /** How hard this player shoots, elbows and wrist together. */
   const effort = new Effort();
-  const line = new Line();
+  const aim = new Aim(phone);
+  /** Where the marker is, metres to the right of the hoop. A shot goes exactly there. */
+  let mark = 0;
   interface Release {
     judge: FormJudge;
     effort: ReturnType<Effort['read']>;
+    /** The `mark` it was aimed at. */
+    to: number;
   }
   /** How each ball was last released, judged until it lands. Hands only. */
   const releases = new WeakMap<Ball, Release>();
@@ -430,7 +448,7 @@ export const createGame: CreateGame = async (options) => {
     who.ball = null;
     who.pending = null;
   };
-  /** `flick` and `slope` as in `aimFrom`: how hard, and how far off straight. */
+  /** `flick` and `slope` as in `aimFrom`. Hands have a `mark` to aim with instead of a slope. */
   const shoot = (who: Holder, flick: number, slope: number, how: Release | null = null) => {
     if (!has(who) || who.pending) return;
     who.pending = { flick, slope, until: elapsed + 0.7, how };
@@ -454,13 +472,13 @@ export const createGame: CreateGame = async (options) => {
     } else releases.delete(ball);
     who.ball = who.pending = null;
     between = who === pair;
-    const aim = aimFrom(flick, slope);
+    const push = aimFrom(flick, slope);
     // From further back the same slip of the wrist costs more, so forgive it as much more.
     const near = clamp((HOLD.z - RIM.z) / (ball.p.z - RIM.z), 0.5, 1);
-    const power = 1 + (aim.power - 1) * near;
-    const side = aim.side * near;
+    const power = 1 + (push.power - 1) * near;
+    const side = push.side * near;
     const spin = { x: BACKSPIN * power, y: 0, z: 0 };
-    const ideal = solveShot(ball.p, ARC_LIFT, { x: BACKSPIN, y: 0, z: 0 }, spec);
+    const ideal = solveShot(ball.p, ARC_LIFT, { x: BACKSPIN, y: 0, z: 0 }, spec, RIM.x + (how?.to ?? 0));
     const launch = { x: ideal.x * power + side, y: ideal.y * power, z: ideal.z * power };
     launchPower = power;
     launchSpeed = Math.round(Math.hypot(launch.x, launch.y, launch.z) * 10) / 10;
@@ -515,6 +533,30 @@ export const createGame: CreateGame = async (options) => {
     out.z -= 0.08;
   };
 
+  /**
+   * How much of the aim counts. Practice shots that keep missing get some help, but never so
+   * much that the marker stops following the finger.
+   */
+  const steer = () => (state.phase === 'tutorial' ? mix(0.25, 1, coach.assist) : 1);
+
+  /** The shot that has just left, while the finger is still finishing it. */
+  let leaving: { ball: Ball; how: Release; t: number; steer: number } | null = null;
+  /** The finger ends up somewhere else than it was aimed: the ball and the marker go with it. */
+  const pull = () => {
+    if (!leaving) return;
+    const { ball, how } = leaving;
+    const to = aim.landing * leaving.steer;
+    const { p, v } = ball;
+    if (ball.shot) {
+      const left = (v.y + Math.sqrt(Math.max(0, v.y * v.y + 2 * 9.81 * (p.y - RIM.y)))) / 9.81;
+      if (left < 0.25) return;
+      v.x += (to - how.to) / left;
+    }
+    how.to = mark = to;
+    how.judge.straight = Math.abs(to) <= onTarget;
+    marker.move(to);
+  };
+
   /** When the player last caught or shot a ball, for the hints. */
   let progressAt = 0;
 
@@ -540,6 +582,11 @@ export const createGame: CreateGame = async (options) => {
     }
     // A flick in the countdown isn't a shot, so it mustn't start the wait for the next one.
     const { drop: gone, shot, shooter } = reader.read(t, slots, aspect, live && has(pair));
+
+    const mine = slots[shooting()];
+    const { clear, palm } = reader.hands[shooting()];
+    const finger = mine ? pointing(mine.image, aspect, palm.size) : null;
+    if (finger && clear && !shot && !leaving) aim.look(t, finger, !!shooting());
 
     const [left, right] = reader.hands;
     // Nobody has two left hands, whatever the tracker says.
@@ -584,14 +631,25 @@ export const createGame: CreateGame = async (options) => {
       return slots[hand] ? { upright, wrist: anchor.y, size: palm.size } : null;
     };
     if (judge) judge.of.watch(t, see(judge.hand));
+    if (leaving && t - leaving.t > LAST_TOUCH) leaving = null;
+    if (leaving && finger) {
+      aim.follow(finger);
+      pull();
+    }
     if (pair.ball) {
       const ease = practice ? coach.assist : 1;
       if (shot) {
-        const slope = line.read(shot);
-        judge = { of: new FormJudge(t, slope, reader.guided(t, shooter), see(shooter)), hand: shooter };
+        aim.release(t);
+        if (finger) aim.follow(finger);
+        mark = aim.landing * steer();
+        marker.aim(pair.ball.p, mark);
+        const straight = Math.abs(mark) <= onTarget;
+        judge = { of: new FormJudge(t, straight, reader.guided(t, shooter), see(shooter)), hand: shooter };
         lastShooter = shooter;
         const power = effort.read(shot, reader.arms.load(t));
-        shoot(pair, power.power * ease, slope * ease, { judge: judge.of, effort: power });
+        const how = { judge: judge.of, effort: power, to: mark };
+        leaving = { ball: pair.ball, how, t, steer: steer() };
+        shoot(pair, power.power * ease, 0, how);
         state.charge = 0;
       } else if (gone && !pair.pending) drop(pair);
     } else if (reader.ready(t)) {
@@ -605,7 +663,7 @@ export const createGame: CreateGame = async (options) => {
       const guide = reader.shooting === null ? null : 1 - reader.shooting;
       const near = reader.hands.map((hand) => t - hand.here < 250);
       const palm = Math.max(...reader.hands.map((hand, i) => (near[i] ? hand.palm.size : 0)));
-      const picking = coach.step === 'hand';
+      const { step } = coach;
       const gap = coach.watch(t, {
         heights: reader.hands.map((hand, i) => (near[i] ? hand.wrist.y / palm : null)),
         gap: reader.gap,
@@ -614,9 +672,12 @@ export const createGame: CreateGame = async (options) => {
         holding: has(pair),
         height: raised,
         bend: reader.arms.bend(t),
+        astray: Math.abs(mark) > onTarget,
       });
       if (gap !== null) reader.fit(gap);
-      if (picking && coach.shooting !== null) {
+      // The ball is up and about to go: this is how their finger looks when it's on the hoop.
+      if (step === 'lift' && coach.step === 'release' && !coach.tries) aim.settle();
+      if (step === 'hand' && coach.shooting !== null) {
         reader.shooting = coach.shooting;
         sound.tick();
       }
@@ -660,7 +721,7 @@ export const createGame: CreateGame = async (options) => {
   const hitPoint = new THREE.Vector3();
   let dragging: number | null = null;
   const detector = new ShotDetector(DRAG_FLICK.min, DRAG_FLICK.rise);
-  const flicked = (flick: Flick) => {
+  const flicked = (flick: Drag) => {
     if (state.phase === 'playing') shoot(solo, drag.read(flick.speed), flick.slope);
   };
   const locate = (e: PointerEvent) => {
@@ -756,6 +817,7 @@ export const createGame: CreateGame = async (options) => {
     holders.forEach(drop);
     between = false;
     judge = null;
+    leaving = null;
     coolDown();
     detector.reset();
     dragging = null;
@@ -771,7 +833,7 @@ export const createGame: CreateGame = async (options) => {
     lastShooter = 1;
     reader.fit();
     effort.reset();
-    line.reset();
+    aim.reset();
     Object.assign(state, {
       phase: 'tutorial',
       mode: 'camera',
@@ -989,6 +1051,14 @@ export const createGame: CreateGame = async (options) => {
       waiting.delete(who);
       if (who.ball) caught(who);
     }
+    // It stops where it was once the ball has gone, to compare with where that lands.
+    const live = state.phase === 'countdown' || state.phase === 'playing' || state.phase === 'tutorial';
+    const steering = live && has(pair) && !pair.pending;
+    if (steering && pair.ball) {
+      mark = aim.off * steer();
+      marker.aim(pair.ball.p, mark);
+    } else if (!live) marker.clear();
+    marker.update(dt, steering);
     // Free hands ease between camera frames. Hands on the ball go where it goes,
     // so its weight shows: they dip with it and strain to lift it.
     const holding = has(pair);
@@ -1004,7 +1074,7 @@ export const createGame: CreateGame = async (options) => {
       }
       if (pair.ball && holding) {
         const { x, y, z } = pair.ball.p;
-        model.hold(at.set(x, y, z), i ? 'right' : 'left', model.shoots);
+        model.hold(at.set(x, y, z), i ? 'right' : 'left', model.shoots, model.shoots ? aim.turn : 0);
       } else if (resting()) {
         model.hold(lap, i ? 'right' : 'left', model.shoots);
       } else if (!active) {
@@ -1192,6 +1262,7 @@ export const createGame: CreateGame = async (options) => {
         onHands,
         RIM,
         tracker: () => tracker,
+        mark: () => mark,
       },
     });
   return game;

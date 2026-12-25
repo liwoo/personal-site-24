@@ -458,18 +458,18 @@ export class World {
 
 /**
  * Launch velocity that drops a ball from `from` into the ring, peaking `lift`
- * metres above the rim. Ideal arc first, then a few shooting-method passes to
- * absorb drag and spin.
+ * metres above the rim, or `x` on the same line if that's not where it's aimed. Ideal
+ * arc first, then a few shooting-method passes to absorb drag and spin.
  */
-export function solveShot(from: Vec3, lift = ARC_LIFT, spin: Vec3 = v3(), spec = FULL_BALL): Vec3 {
+export function solveShot(from: Vec3, lift = ARC_LIFT, spin: Vec3 = v3(), spec = FULL_BALL, x = RIM.x): Vec3 {
   const apex = Math.max(RIM.y, from.y) + lift;
   const vy = Math.sqrt(2 * GRAVITY * (apex - from.y));
   const t = vy / GRAVITY + Math.sqrt((2 * (apex - RIM.y)) / GRAVITY);
-  const out = v3((RIM.x - from.x) / t, vy, (RIM.z - from.z) / t);
+  const out = v3((x - from.x) / t, vy, (RIM.z - from.z) / t);
   for (let pass = 0; pass < 6; pass++) {
     const land = fly(from, out, spin, spec);
     if (!land) break;
-    out.x += (RIM.x - land.x) / t;
+    out.x += (x - land.x) / t;
     out.z += (RIM.z - land.z) / t;
   }
   return out;
