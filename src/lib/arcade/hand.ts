@@ -44,6 +44,9 @@ const SCALE = 1.2;
 const DEG = Math.PI / 180;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const IDENTITY = new THREE.Quaternion();
+const FORWARD = new THREE.Vector3(0, 0, 1);
+/** Degrees a hand on the ball leans with the player's. */
+const MOST_TURN = 30;
 
 function basis(
   wrist: THREE.Vector3,
@@ -228,9 +231,10 @@ export class HandModel {
    * Puts the hand on the ball and keeps it there. The tracked pose can't be used for
    * this: hands gripping thin air never quite match the ball, and the hand has to sag
    * and lag with its weight. `shooting` goes under and behind it, wrist laid back and
-   * fingers fanned; the other hand just steadies the side.
+   * fingers fanned; the other hand just steadies the side. `turn`: degrees the
+   * player's hand leans to the right.
    */
-  hold(ball: THREE.Vector3, side: Side, shooting: boolean) {
+  hold(ball: THREE.Vector3, side: Side, shooting: boolean, turn = 0) {
     this.side = side;
     const s = side === 'right' ? 1 : -1;
     // A ball that fits one hand sits on it. A full-size one needs pushing from behind.
@@ -242,7 +246,9 @@ export class HandModel {
         : new THREE.Vector3(-0.93 * s, 0.1, -0.3);
     const up = shooting ? new THREE.Vector3(0.05 * s, 0.86, 0.5) : new THREE.Vector3(-0.1 * s, 0.84, -0.5);
     if (alone) up.set(-0.25 * s, 0.5, 0.8);
-    palm.normalize();
+    const round = -clamp(turn, -MOST_TURN, MOST_TURN) * DEG;
+    palm.normalize().applyAxisAngle(FORWARD, round);
+    up.applyAxisAngle(FORWARD, round);
     up.addScaledVector(palm, -up.dot(palm)).normalize();
     const normal = palm.clone().multiplyScalar(s);
     const across = up.clone().cross(normal);

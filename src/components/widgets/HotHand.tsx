@@ -143,12 +143,13 @@ const TWO_HANDED: Copy = {
     further: 'Further, until your fingers point down',
     faster: 'Quicker, in one snap',
     armUp: 'Keep your arm up as you fold',
+    aim: 'Point your middle finger at the hoop',
     bendMore: 'Short. Bend your elbows more',
     bendLess: 'Long. Bend your elbows less',
     soft: 'Short. Snap your wrist faster',
     hard: 'Long. Ease off the wrist',
-    left: 'Drifted left. Fold straight ahead',
-    right: 'Drifted right. Fold straight ahead',
+    left: 'Went left. Point your middle finger at the hoop',
+    right: 'Went right. Point your middle finger at the hoop',
     again: 'So close. Go again',
   },
   tips: {
@@ -248,11 +249,12 @@ const ART_CSS = `
 @media (prefers-reduced-motion:reduce){[class^="hh-"]{animation:none}.hh-still{opacity:1}}
 `;
 
+const AIM_FIX = 'Point your middle finger at the hoop';
 /** In the order they happen, which is also the order to fix them in. */
 const FORM_POINTS: { key: keyof Form; name: string; fix: string }[] = [
   { key: 'high', name: 'High', fix: 'Let go above your eyes' },
   { key: 'guide', name: 'Guide', fix: 'Keep your other hand up' },
-  { key: 'straight', name: 'Straight', fix: 'Fold straight at the hoop' },
+  { key: 'straight', name: 'Straight', fix: AIM_FIX },
   { key: 'follow', name: 'Follow', fix: 'Hold your follow-through' },
 ];
 
@@ -307,11 +309,12 @@ function shotText({ label, points, bonus, speed }: ShotResult) {
   return `${capitalise(label)}${points ? ` +${points - bonus}` : ''} · ${speed.toFixed(1)} m/s`;
 }
 
-/** The bonus if there is one, otherwise the 1 thing to fix: power first, then form. Nothing for mouse and keyboard. */
-function noteText({ bonus, fix, form }: ShotResult, copy: Copy) {
+/** The bonus if there is one, otherwise the 1 thing to fix: power or aim first, then form. Nothing for mouse and keyboard. */
+function noteText({ bonus, fix, form, label }: ShotResult, copy: Copy) {
   if (bonus) return bonus === 2 ? 'Perfect form +2' : 'Good form +1';
   if (fix) return copy.fixes[fix];
   if (!form) return '';
+  if (label === 'left' || label === 'right') return AIM_FIX;
   return pointsOf(form).find(({ key }) => !form[key])?.fix ?? 'Your form was spot on';
 }
 

@@ -6,8 +6,6 @@ import type { Form } from './types';
 
 /** Metres. Ball above the eyes when it leaves. */
 const HIGH = 1.5;
-/** Sideways travel of the fingertips for each unit they fall. */
-const STRAIGHT = 0.28;
 /** After the ball leaves: how long to hold the fold, ms, how far it may open again, and the wrist sink, in palms. */
 const FOLLOW = { ms: 280, opens: 0.35, sink: 0.6 };
 
@@ -22,10 +20,10 @@ export class FormJudge {
   private folded = Infinity;
   private readonly wrist: number | null;
 
-  /** `slope` as in `aimFrom`. */
+  /** `straight`: it was aimed at the hoop. */
   constructor(
     private readonly t: number,
-    private readonly slope: number,
+    public straight: boolean,
     private readonly guide: boolean | null,
     shooter: Shooter
   ) {
@@ -44,7 +42,7 @@ export class FormJudge {
     return {
       high: this.height >= HIGH,
       guide: this.guide,
-      straight: Math.abs(this.slope) <= STRAIGHT,
+      straight: this.straight,
       follow: !this.broke,
     };
   }

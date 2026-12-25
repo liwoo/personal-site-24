@@ -28,10 +28,13 @@ export interface HandFrame {
 export interface Flick {
   /** At its fastest: palm lengths per second for a wrist, stage heights for a drag. NaN if it wasn't seen. */
   speed: number;
-  /** Sideways drift against the main motion. Positive is to the player's right. */
-  slope: number;
   /** The tracker blinked, or saw only part of the fold, so it may well have been faster. */
   patchy?: boolean;
+}
+
+export interface Drag extends Flick {
+  /** Sideways drift against the main motion. Positive is to the player's right. */
+  slope: number;
 }
 
 export interface Palm {
@@ -79,7 +82,7 @@ const MEMORY = 260;
  */
 export class ShotDetector {
   private samples: Sample[] = [];
-  private peak: (Flick & { t: number }) | null = null;
+  private peak: (Drag & { t: number }) | null = null;
 
   /** `minRise`: how far up the motion must carry, so a twitch isn't a shot. */
   constructor(
@@ -121,7 +124,7 @@ export class ShotDetector {
   }
 
   /** `x`, `y` in player space (right and up positive). */
-  update(t: number, x: number, y: number): Flick | null {
+  update(t: number, x: number, y: number): Drag | null {
     this.samples.push({ t, x, y });
     while (t - this.samples[0].t > 700) this.samples.shift();
     const v = this.velocity(t);
@@ -134,12 +137,12 @@ export class ShotDetector {
   }
 
   /** The pointer lifted: shoot if it was on its way up. */
-  end(t: number): Flick | null {
+  end(t: number): Drag | null {
     if (this.peak && t - this.peak.t <= MEMORY) return this.take();
     return null;
   }
 
-  private take(): Flick | null {
+  private take(): Drag | null {
     const { speed, slope, t } = this.peak!;
     const top = this.samples[this.samples.length - 1].y;
     const low = Math.min(...this.samples.filter((s) => t - s.t <= 450).map((s) => s.y));
@@ -203,7 +206,6 @@ interface Look {
   knuckles: number;
   wrist: number;
   size: number;
-  x: number;
 }
 
 /**
@@ -230,9 +232,8 @@ export class FoldDetector {
   }
 
   /**
-   * `reach` as above, `knuckles` the same for those, and `x` how far the fingertips sit to the
-   * player's right of the wrist, all in palm lengths. `wrist` is its height and `size` a palm's length, in
-   * frame heights: a hand pushed at the camera grows, which mustn't look like sinking.
+   * `reach` as above and `knuckles` the same for those, in palm lengths. `wrist` is its height
+   * and `size` a palm's length, in frame heights: a hand pushed at the camera grows, which mustn't look like sinking.
    */
   update(
     t: number,
@@ -240,13 +241,12 @@ export class FoldDetector {
     knuckles: number,
     wrist: number,
     size: number,
-    x: number,
     driving = false,
     back = false,
     role: Role = 'either'
   ): Flick | null {
     this.samples = this.samples.filter((s) => t - s.t <= FOLD.within);
-    this.samples.push({ t, reach, knuckles, wrist, size, x });
+    this.samples.push({ t, reach, knuckles, wrist, size });
     if (this.foldedAt < 0) {
       const snapped = role !== 'guide' && this.snapped(driving, role);
       // Leaning back under the ball lowers the fingers too. That's loading, not shooting.
@@ -345,7 +345,7 @@ export class FoldDetector {
     const whole = this.samples.some((s) => s.reach >= FOLD.up);
     // Leaning back under the ball, the first half of a flick lifts the fingertips.
     // Fastest stretch of the fold, over long enough to outweigh a noisy frame.
-    let best: Flick = { speed: NaN, slope: 0 };
+    let best: Flick = { speed: NaN };
     const last = this.samples[this.samples.length - 1];
     for (let i = 0; whole && i < this.samples.length; i++) {
       const from = this.samples[i];
@@ -356,7 +356,7 @@ export class FoldDetector {
       if (fall > 0.2 && !(speed <= best.speed)) {
         // Still open, or still getting faster: the ball left before the wrist was done.
         const partly = last.reach > FOLD.shooting.driven.down || to === last;
-        best = { speed, slope: (to.x - from.x) / Math.max(0.5, fall), patchy: partly || to.t - from.t > 110 };
+        best = { speed, patchy: partly || to.t - from.t > 110 };
       }
     }
     this.reset();
@@ -415,6 +415,8 @@ export class HandReader {
   here = -Infinity;
   /** Leaning back under the ball. */
   cocked = false;
+  /** Not folded over, so you can tell which way it points. */
+  clear = false;
   /** Where this hand holds the ball. Built up from the wrist, so folding it over doesn't move it. */
   anchor = { x: 0.5, y: 0.5 };
   /** The wrist itself, as in `palm`. */
@@ -472,23 +474,12 @@ export class HandReader {
     const wrist = image[0];
     this.wrist = { x: 1 - wrist.x, y: 1 - wrist.y };
     this.anchor = { x: raw.x, y: 1 - wrist.y + size * 0.8 };
-    const tips = (image[8].x + image[12].x + image[16].x + image[20].x) / 4;
     const height = reach(image, size);
     const knuckles = (wrist.y - (image[5].y + image[9].y + image[13].y + image[17].y) / 4) / size;
     this.upright = Math.max(-1, Math.min(1, height / 1.6));
     this.cocked = cocked(frame.world);
-    this.shot = this.fold.update(
-      t,
-      height,
-      knuckles,
-      1 - wrist.y,
-      size,
-      // The picture isn't mirrored, the player's view is.
-      ((wrist.x - tips) * aspect) / size,
-      driving,
-      this.cocked,
-      role
-    );
+    this.clear = height >= 0.6 || this.cocked;
+    this.shot = this.fold.update(t, height, knuckles, 1 - wrist.y, size, driving, this.cocked, role);
     this.edge = edgeOf(image);
   }
 }
@@ -719,9 +710,7 @@ export class PairReader {
         const pushed = arm.driving(t) && arm.raised && t - hand.seen > 250;
         if (!pushed || this.role(i) === 'guide') this.blind[i] = Infinity;
         else if (this.blind[i] === Infinity) this.blind[i] = t;
-        return (
-          hand.lost(t, this.role(i), arm.driving(t)) ?? (t - this.blind[i] > 150 ? { speed: NaN, slope: 0 } : null)
-        );
+        return hand.lost(t, this.role(i), arm.driving(t)) ?? (t - this.blind[i] > 150 ? { speed: NaN } : null);
       }
       this.blind[i] = Infinity;
       hand.read(frame, aspect, arm.driving(t), this.role(i));
@@ -850,27 +839,6 @@ export class Strength {
   }
 }
 
-/**
- * What straight looks like for this player. A camera off to one side sees every flick lean
- * the same way, so like `Strength` the first shots set it, and it keeps up if they move.
- */
-export class Line {
-  private usual = 0;
-  private shots = 0;
-  reset() {
-    this.usual = 0;
-    this.shots = 0;
-  }
-  /** Sideways drift of this flick, compared with their others. */
-  read({ speed, slope, patchy }: Flick): number {
-    // Nobody saw which way it went.
-    if (Number.isNaN(speed)) return 0;
-    this.shots++;
-    this.usual += (slope - this.usual) * (this.shots === 1 ? 0.75 : Math.max(0.2, 1 / this.shots));
-    return (slope - this.usual) * (patchy ? 0.5 : 1);
-  }
-}
-
 /** How much a wrist and a pair of elbows say about a shot's power, and what 1 of that is in degrees. */
 const BLEND = { wrist: 0.45, elbows: 0.55, alone: 0.8, degrees: 30 };
 /** Measured bend at a player's usual set point, before they've shown us theirs. */
@@ -923,7 +891,7 @@ export function fixFor({ power, wrist, elbows }: { power: number; wrist: number;
 /** Shrinks small wobbles, leaves big ones almost alone. */
 const steady = (n: number, wobble: number) => (n * n * n) / (n * n + wobble * wobble);
 
-export interface Aim {
+export interface Push {
   /** Multiplies the launch velocity of a perfect shot. */
   power: number;
   /** Extra sideways speed, m/s. */
@@ -935,7 +903,7 @@ export interface Aim {
  * really does sail long. The only help is that small wobbles, which are mostly
  * camera noise, are damped: a ring forgives a few percent of speed.
  */
-export function aimFrom(flick: number, slope: number): Aim {
+export function aimFrom(flick: number, slope: number): Push {
   return {
     power: Math.min(1.45, Math.max(0.5, Math.exp(0.6 * steady(flick, 0.4)))),
     side: Math.min(1.6, Math.max(-1.6, 0.9 * steady(slope, 0.4))),
