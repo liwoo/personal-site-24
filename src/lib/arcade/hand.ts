@@ -102,6 +102,8 @@ export interface HandKit {
   band: THREE.Material;
   /** Of the ball these hands hold. */
   ballRadius: number;
+  /** One hand holds it by itself. */
+  alone: boolean;
 }
 
 const skinMaterial = (maps: SkinMaps) =>
@@ -120,6 +122,7 @@ const skinMaterial = (maps: SkinMaps) =>
 export async function loadHands(
   { band, sleeve }: Pick<HandKit, 'band' | 'sleeve'>,
   ballRadius: number,
+  alone: boolean,
   fine: boolean
 ): Promise<HandKit> {
   const loader = new GLTFLoader();
@@ -148,7 +151,7 @@ export async function loadHands(
     mesh.frustumCulled = false;
   }
   const arm = skinMaterial(armSkin(fine ? 1024 : 512));
-  return { scenes: { left, right }, skin: skinMaterial(maps!), arm, sleeve, band, ballRadius };
+  return { scenes: { left, right }, skin: skinMaterial(maps!), arm, sleeve, band, ballRadius, alone };
 }
 
 /** How far each finger fans out on the ball, thumb to little, towards the thumb. */
@@ -238,7 +241,7 @@ export class HandModel {
     this.side = side;
     const s = side === 'right' ? 1 : -1;
     // A ball that fits one hand sits on it. A full-size one needs pushing from behind.
-    const alone = this.kit.ballRadius < FULL_BALL.radius;
+    const { alone } = this.kit;
     const palm = alone
       ? new THREE.Vector3(-0.32 * s, 0.8, -0.5)
       : shooting

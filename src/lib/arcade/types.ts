@@ -52,7 +52,7 @@ export type TutorialHint =
   | 'further'
   | 'faster'
   | 'armUp'
-  /** release: the middle finger points past the hoop. The marker in the scene shows by how much. */
+  /** release: the elbows, or the middle finger, point past the hoop. The marker in the scene shows by how much. */
   | 'aim'
   /** After a practice shot that missed: elbows bent too little or too much, a wrist too slow or too fast, off line. */
   | 'bendMore'
@@ -88,7 +88,7 @@ export interface Form {
   high: boolean;
   /** The other hand stayed up on the ball. Null when that one is holding the phone. */
   guide: boolean | null;
-  /** The middle finger pointed at the hoop: the marker was on it. */
+  /** The elbows and middle finger pointed at the hoop: the marker was on it. */
   straight: boolean;
   /** Kept the wrist folded and the arm up after letting go. */
   follow: boolean;
@@ -123,6 +123,8 @@ export interface GameState {
    * `hands` is then 0 or 1, the tutorial has no `hold` step, and `Form.guide` is null.
    */
   oneHanded: boolean;
+  /** For kids: a smaller machine and ball, and easier shots. `best` is then the junior best. */
+  junior: boolean;
   mode: InputMode | null;
   score: number;
   best: number;
@@ -142,8 +144,9 @@ export interface GameState {
   /** Hands currently tracked. */
   hands: 0 | 1 | 2;
   /**
-   * Camera rounds only. Set by the tutorial, or learnt from the first shots when it was
-   * skipped, and corrected if the other hand keeps shooting. Null until known.
+   * Camera rounds only: the hand the game takes shots from. Set by the tutorial, or right
+   * until the first shots say otherwise when that was skipped, and corrected if the other hand
+   * keeps shooting, unless `setShootingHand` had the last word. Null until the tutorial has asked.
    */
   shootingHand: ShootingHand | null;
   /** Camera rounds only: set after a few seconds without progress, cleared by doing it. */
@@ -186,8 +189,15 @@ export interface Game {
    * runs the tutorial again and forgets what it learnt, for a new player.
    */
   start: (mode: InputMode, options?: { tutorial?: boolean }) => Promise<void>;
+  /** Junior mode on or off. Only between games, while `phase` is `attract`: otherwise it does nothing. */
+  setJunior: (on: boolean) => void;
   /** Goes straight from the tutorial to the countdown. */
   skipTutorial: () => void;
+  /**
+   * The player says which hand they shoot with, at any time from the tutorial's second step to
+   * game over. It sticks until the tutorial runs again. Does nothing when `shootingHand` is null.
+   */
+  setShootingHand: (hand: ShootingHand) => void;
   /** Ends the round, turns the webcam off and goes back to `attract`. */
   quit: () => void;
   setMuted: (muted: boolean) => void;

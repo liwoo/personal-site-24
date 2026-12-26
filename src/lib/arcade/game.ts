@@ -34,6 +34,7 @@ import {
   FENCE,
   FULL_BALL,
   HOLD,
+  JUNIOR,
   MINI_BALL,
   PHONE,
   PHONE_WIDE,
@@ -53,9 +54,11 @@ import {
   type Fix,
   type GameState,
   type InputMode,
+  type ShootingHand,
 } from './types';
 
 const BEST_KEY = 'arcadeBest';
+const JUNIOR_BEST_KEY = 'arcadeBestJunior';
 /** Drag speed in stage heights per second. Hand gestures are tuned in `gesture.ts`. */
 const DRAG_FLICK = { min: 0.9, rise: 0.1, usual: 2.1 };
 /** Backspin at a normal flick, rad/s. A harder flick spins it more. */
@@ -83,14 +86,16 @@ const REST = { y: 0.26, bend: 95 };
 const LAST_TOUCH = 200;
 /** Metres off the middle of the ring that a full-size and a mini ball still drop in from. */
 const ON_TARGET = { full: 0.12, mini: 0.16 };
+/** In junior mode only this much of being off counts, for power and for aim, and the ring is as wide as it gets. */
+const FORGIVE = { power: 0.2, aim: 0.4, full: 0.14, mini: 0.17 };
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-function readBest(): number {
+function readBest(junior: boolean): number {
   try {
-    return Math.max(0, Math.floor(Number(localStorage.getItem(BEST_KEY))) || 0);
+    return Math.max(0, Math.floor(Number(localStorage.getItem(junior ? JUNIOR_BEST_KEY : BEST_KEY))) || 0);
   } catch {
     return 0;
   }
@@ -127,10 +132,14 @@ export const createGame: CreateGame = async (options) => {
   const coarse = matchMedia('(pointer: coarse)').matches;
   /** A phone is held in one hand, which leaves the other for a ball that fits it. */
   const phone = isPhone();
-  const spec = phone ? MINI_BALL : FULL_BALL;
+  const standard = phone ? MINI_BALL : FULL_BALL;
+  let spec = standard;
   const cabinet = await buildScene(scene, spec.radius, coarse ? 1024 : 1536, (v) => progress(0.15 + v * 0.55));
   const net = new Net(cabinet.netMaterial, spec.radius);
-  scene.add(net.mesh);
+  /** The player's machine and their hands. The room and the machines either side never change size. */
+  const stage = new THREE.Group();
+  stage.add(cabinet.group, net.mesh);
+  scene.add(stage);
   scene.traverse((o) => {
     if (o.name !== 'sister') return;
     // Their nets just hang there: same cords, never updated.
@@ -139,13 +148,13 @@ export const createGame: CreateGame = async (options) => {
     still.frustumCulled = false;
     o.add(still);
   });
-  const kit = await loadHands(cabinet, spec.radius, !coarse);
+  const kit = await loadHands(cabinet, spec.radius, phone, !coarse);
   progress(0.82);
   const models = [0, 1].map(() => new HandModel(kit));
-  scene.add(...models.map((model) => model.group));
-  const onTarget = phone ? ON_TARGET.mini : ON_TARGET.full;
+  stage.add(...models.map((model) => model.group));
+  let onTarget = phone ? ON_TARGET.mini : ON_TARGET.full;
   const marker = new Marker(phone ? 1 : 1.35, onTarget);
-  scene.add(marker.group);
+  stage.add(marker.group);
 
   /* ── Light ─────────────────────────────────────────────────────────────── */
 
@@ -169,8 +178,8 @@ export const createGame: CreateGame = async (options) => {
   // On a phone the arm is further in, longer in the picture and mostly black sleeve.
   if (phone) fill.position.set(0, 1.85, 1);
   else fill.position.set(-0.3, 2.05, 1.1);
-  scene.add(fill);
-  scene.add(fire.group, key, key.target, wash, new THREE.HemisphereLight(0x8c97b4, 0x3a1a14, 0.22));
+  stage.add(fill, fire.group);
+  scene.add(key, key.target, wash, new THREE.HemisphereLight(0x8c97b4, 0x3a1a14, 0.22));
 
   // Reflections come from the room itself, captured from in front of the machine.
   cabinet.leds.draw({ best: 888, score: 888, time: 88, message: 'HOT HAND' }, 0);
@@ -214,9 +223,10 @@ export const createGame: CreateGame = async (options) => {
   const state: GameState = {
     phase: 'attract',
     oneHanded: phone,
+    junior: false,
     mode: null,
     score: 0,
-    best: readBest(),
+    best: readBest(false),
     isNewBest: false,
     time: ROUND_SECONDS,
     countdown: 0,
@@ -344,7 +354,7 @@ export const createGame: CreateGame = async (options) => {
     mesh.rotation.set(i * 2.1, i * 1.3, i * 0.7);
     const { x, y, z, w } = mesh.quaternion;
     world.balls[i].q = { x, y, z, w };
-    scene.add(mesh);
+    stage.add(mesh);
     return mesh;
   });
   for (let i = 0; i < 700; i++) world.step(1 / 480);
@@ -393,7 +403,7 @@ export const createGame: CreateGame = async (options) => {
   Object.assign(ghost.material, { transparent: true, opacity: 0, depthWrite: false });
   ghost.castShadow = ghost.receiveShadow = false;
   ghost.visible = false;
-  scene.add(ghost);
+  stage.add(ghost);
   // Slot 0 is the player's left hand, slot 1 the right.
   const gloves = models.map((model, i) => ({
     model,
@@ -501,8 +511,16 @@ export const createGame: CreateGame = async (options) => {
   let lastShooter: 0 | 1 = 1;
   /** This hand goes under the ball and wears the sleeve, the other one steadies the side. */
   const shooting = () => reader.shooting ?? lastShooter;
+  const handOf = (hand: 0 | 1): ShootingHand => (hand ? 'right' : 'left');
   // A phone's screen is narrow, and the hand beside it is always off to one side. Keep it in the picture.
-  const view = () => (phone ? (camera.aspect < 1 ? PHONE : PHONE_WIDE) : { ...BODY, eye: 0, closer: 0, aside: 0.42 });
+  const view = () => {
+    const at = phone
+      ? camera.aspect < 1
+        ? PHONE
+        : PHONE_WIDE
+      : { fov: BODY.fov, lookY: BODY.lookY, eye: CAMERA.z, closer: 0, aside: 0.42 };
+    return state.junior ? { ...at, eye: at.eye - JUNIOR.closer, closer: at.closer + JUNIOR.closer } : at;
+  };
   const wide = (x: number) => {
     const { aside } = view();
     return clamp((x - 0.5) * (phone ? aside * 3.6 : 1.15), -aside, aside);
@@ -535,9 +553,9 @@ export const createGame: CreateGame = async (options) => {
 
   /**
    * How much of the aim counts. Practice shots that keep missing get some help, but never so
-   * much that the marker stops following the finger.
+   * much that the marker stops following the arms.
    */
-  const steer = () => (state.phase === 'tutorial' ? mix(0.25, 1, coach.assist) : 1);
+  const steer = () => (state.phase === 'tutorial' ? mix(0.25, 1, coach.assist) : 1) * (state.junior ? FORGIVE.aim : 1);
 
   /** The shot that has just left, while the finger is still finishing it. */
   let leaving: { ball: Ball; how: Release; t: number; steer: number } | null = null;
@@ -637,7 +655,7 @@ export const createGame: CreateGame = async (options) => {
       pull();
     }
     if (pair.ball) {
-      const ease = practice ? coach.assist : 1;
+      const ease = (practice ? coach.assist : 1) * (state.junior ? FORGIVE.power : 1);
       if (shot) {
         aim.release(t);
         if (finger) aim.follow(finger);
@@ -690,7 +708,10 @@ export const createGame: CreateGame = async (options) => {
     const settling = practice && coach.settling(t, slots.filter(Boolean).length);
     const watch = (live || state.phase === 'countdown') && elapsed - shotAt > BREAK / 1000 && !settling;
     if (settling) guard.reset();
-    state.shootingHand = reader.shooting === null ? null : reader.shooting ? 'right' : 'left';
+    // Not while the practice is still asking.
+    const asking = state.phase === 'preparing' || (practice && coach.step === 'hand');
+    state.shootingHand = asking ? null : handOf(shooting());
+    if (tracker) tracker.shooter = asking ? null : (slots[shooting()] ?? null);
     const wanted = phone ? [reader.hands[shooting()]] : reader.hands;
     state.outOfFrame = watch ? guard.update(t, wanted, has(pair)) : null;
     if (state.phase === 'preparing' && state.cameraOn && state.hands >= (phone ? 1 : 2)) {
@@ -699,9 +720,10 @@ export const createGame: CreateGame = async (options) => {
     } else publish();
   };
 
-  /** Elbows arrive a moment after the hands. They set the power meter. */
+  /** Elbows arrive a moment after the hands. They set the direction and the power meter. */
   const onArms = (arms: ArmPair | null, t: number) => {
     reader.readArms(t, arms, tracker?.aspect ?? 4 / 3);
+    aim.elbows(t, reader.arms.turn(t), has(pair) && !pair.pending);
     models.forEach((model, i) => {
       const arm = reader.arms.each[i];
       model.setArm(arm.visible(t) && !resting() ? arm.limb : null);
@@ -719,15 +741,18 @@ export const createGame: CreateGame = async (options) => {
   const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -HOLD.z);
   const pointer = new THREE.Vector2();
   const hitPoint = new THREE.Vector3();
+  const unscale = new THREE.Matrix4();
   let dragging: number | null = null;
   const detector = new ShotDetector(DRAG_FLICK.min, DRAG_FLICK.rise);
   const flicked = (flick: Drag) => {
-    if (state.phase === 'playing') shoot(solo, drag.read(flick.speed), flick.slope);
+    const ease = state.junior ? FORGIVE.power : 1;
+    if (state.phase === 'playing') shoot(solo, drag.read(flick.speed) * ease, flick.slope * ease);
   };
   const locate = (e: PointerEvent) => {
     const box = canvas.getBoundingClientRect();
     pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2);
     ray.setFromCamera(pointer, camera);
+    ray.ray.applyMatrix4(unscale.copy(stage.matrixWorld).invert());
     ray.ray.intersectPlane(plane, hitPoint);
     return { t: e.timeStamp, x: (e.clientX - box.left) / box.height, y: 1 - (e.clientY - box.top) / box.height };
   };
@@ -788,7 +813,8 @@ export const createGame: CreateGame = async (options) => {
         const error = state.charge - CHARGE_SWEET;
         state.charge = 0;
         // Off-centre aim drifts, like a real shot from the side would if rushed.
-        shoot(solo, error * 1.6, keys.x * 0.6);
+        const ease = state.junior ? FORGIVE.power : 1;
+        shoot(solo, error * 1.6 * ease, keys.x * 0.6 * ease);
       }
     }
   };
@@ -873,6 +899,7 @@ export const createGame: CreateGame = async (options) => {
       lastShot: null,
       cameraError: null,
       tutorial: null,
+      shootingHand: mode === 'camera' ? handOf(shooting()) : null,
     });
     keys.x = 0;
     countdownLeft = 3;
@@ -891,7 +918,7 @@ export const createGame: CreateGame = async (options) => {
     sound.buzzer(state.isNewBest);
     say(state.isNewBest ? 'NEW RECORD' : 'GAME OVER', 6);
     try {
-      localStorage.setItem(BEST_KEY, String(state.best));
+      localStorage.setItem(state.junior ? JUNIOR_BEST_KEY : BEST_KEY, String(state.best));
     } catch {
       // Private mode: the record just won't survive the visit.
     }
@@ -969,7 +996,11 @@ export const createGame: CreateGame = async (options) => {
     play.eye.set(
       CAMERA.x + Math.sin(elapsed * 0.5) * 0.008 * sway,
       CAMERA.y + Math.sin(elapsed * 0.83) * 0.005 * sway,
-      mix(CAMERA.z + portrait * 0.3, phone ? eye : CAMERA.z + portrait * 0.3, firstPerson)
+      mix(
+        CAMERA.z - (state.junior ? JUNIOR.closer : 0) + portrait * 0.3,
+        eye + (phone ? 0 : portrait * 0.3),
+        firstPerson
+      )
     );
     const hands = state.mode === 'camera' && state.phase !== 'attract' && state.phase !== 'preparing' ? 1 : 0;
     firstPerson += (hands - firstPerson) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 3));
@@ -984,8 +1015,9 @@ export const createGame: CreateGame = async (options) => {
     const goal = state.phase === 'attract' || state.phase === 'preparing' ? 0 : 1;
     shotBlend = reducedMotion ? goal : clamp(shotBlend + (goal ? dt : -dt) / 1.7, 0, 1);
     const k = smooth(shotBlend);
-    camera.position.lerpVectors(show.eye, play.eye, k);
-    look.lerpVectors(show.look, play.look, k);
+    // It's played from inside the stage, and shown from the room.
+    camera.position.lerpVectors(show.eye, at.copy(play.eye).multiplyScalar(stage.scale.x), k);
+    look.lerpVectors(show.look, at.copy(play.look).multiplyScalar(stage.scale.x), k);
     camera.fov = mix(40, mix(CAMERA.fov, fov, firstPerson) + (phone ? 1 - firstPerson : 1) * portrait * 6, k);
     camera.updateProjectionMatrix();
     camera.lookAt(look);
@@ -993,6 +1025,12 @@ export const createGame: CreateGame = async (options) => {
 
   const tick = (dt: number) => {
     elapsed += dt;
+    const size = state.junior ? JUNIOR.size : 1;
+    const grown = size - stage.scale.x;
+    if (grown)
+      stage.scale.setScalar(
+        Math.abs(grown) < 1e-3 || reducedMotion ? size : stage.scale.x + grown * (1 - Math.exp(-dt * 7))
+      );
     if (state.phase === 'tutorial' && coach.finished(performance.now())) beginRound('camera');
     if (state.phase === 'countdown') {
       countdownLeft -= dt;
@@ -1074,7 +1112,7 @@ export const createGame: CreateGame = async (options) => {
       }
       if (pair.ball && holding) {
         const { x, y, z } = pair.ball.p;
-        model.hold(at.set(x, y, z), i ? 'right' : 'left', model.shoots, model.shoots ? aim.turn : 0);
+        model.hold(at.set(x, y, z), i ? 'right' : 'left', model.shoots, model.shoots ? aim.lean : 0);
       } else if (resting()) {
         model.hold(lap, i ? 'right' : 'left', model.shoots);
       } else if (!active) {
@@ -1129,7 +1167,7 @@ export const createGame: CreateGame = async (options) => {
         message =
           state.phase === 'over'
             ? `${state.made}/${state.attempts} MADE`
-            : 'STEP UP AND SHOOT * 45 SECONDS * CAN YOU HEAT UP?';
+            : `${state.junior ? 'JUNIOR COURT' : 'STEP UP AND SHOOT'} * 45 SECONDS * CAN YOU HEAT UP?`;
     }
     cabinet.leds.draw(
       { best: state.best, score: state.score, time: state.time, message },
@@ -1208,8 +1246,33 @@ export const createGame: CreateGame = async (options) => {
   const game: Game = {
     start,
     quit,
+    setJunior(on) {
+      if (disposed || state.phase !== 'attract' || state.junior === on) return;
+      state.junior = on;
+      state.best = readBest(on);
+      // Somebody else is about to play.
+      taught = false;
+      reader.easy = on;
+      spec = on ? (phone ? JUNIOR.mini : JUNIOR.full) : standard;
+      onTarget = marker.onTarget = (on ? FORGIVE : ON_TARGET)[phone ? 'mini' : 'full'];
+      world.use(spec);
+      kit.ballRadius = net.ballRadius = spec.radius;
+      for (const ball of [...meshes, ghost]) ball.scale.setScalar(spec.radius / standard.radius);
+      publish();
+    },
     skipTutorial() {
       if (state.phase === 'tutorial') beginRound('camera');
+    },
+    setShootingHand(hand) {
+      const asking = state.phase === 'tutorial' && coach.step === 'hand';
+      if (disposed || state.mode !== 'camera' || state.phase === 'preparing' || asking) return;
+      lastShooter = hand === 'right' ? 1 : 0;
+      reader.pick(performance.now(), lastShooter);
+      // Its finger was the one pulling the last shot.
+      leaving = null;
+      state.shootingHand = hand;
+      sound.tick();
+      publish();
     },
     setMuted: (muted) => sound.setMuted(muted),
     dispose() {

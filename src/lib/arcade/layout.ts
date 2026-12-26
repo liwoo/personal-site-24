@@ -12,6 +12,17 @@ export interface BallSpec {
 export const FULL_BALL: BallSpec = { radius: 0.1205, mass: 0.6 };
 /** A size 1 mini ball, 46 cm round: the biggest one hand can really hold. */
 export const MINI_BALL: BallSpec = { radius: 0.073, mass: 0.25 };
+/**
+ * Junior mode, for kids. The machine and the player beside it are built to `size`: everything
+ * else in here is before that, so the rules and the hands don't have to know. They stand
+ * `closer`, and get a smaller, lighter ball for the same ring.
+ */
+export const JUNIOR = {
+  size: 0.8,
+  closer: 0.2,
+  full: { radius: 0.1, mass: 0.3 } as BallSpec,
+  mini: { radius: 0.063, mass: 0.15 } as BallSpec,
+};
 export const BALL_COUNT = 5;
 
 export const TRAY = { front: -0.1, back: -0.56, floorFront: 0.66, floorBack: 0.69, railY: 0.86 };

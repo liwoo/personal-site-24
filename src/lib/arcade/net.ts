@@ -18,7 +18,8 @@ export class Net {
 
   constructor(
     material: THREE.Material,
-    private readonly ballRadius: number
+    /** Of the balls that fall through it. */
+    public ballRadius: number
   ) {
     this.p = new Float32Array(COLS * ROWS * 3);
     for (let r = 0; r < ROWS; r++) {

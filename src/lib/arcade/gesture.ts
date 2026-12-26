@@ -164,6 +164,17 @@ export function cocked(world: Point[]): boolean {
   return (world[8].z + world[12].z + world[16].z + world[20].z) / 4 - world[0].z > palm * 0.4;
 }
 
+/** The model's idea of a palm, metres. */
+const PALM = 0.095;
+/**
+ * How far the fingertips are nearer the camera than the wrist, in palm lengths. The model gives
+ * depth twice, once in metres and once in the picture. Either can be off, so it takes both.
+ */
+function inFront({ image, world }: HandFrame, aspect: number): number {
+  const depth = (points: Point[]) => points[0].z - (points[8].z + points[12].z + points[16].z + points[20].z) / 4;
+  return depth(world) / PALM + (depth(image) * aspect * 0.5) / palmOf(image, aspect).size;
+}
+
 /** Fingertip height, in palm lengths above the wrist. */
 const FOLD = {
   /** The hand has to have been up this recently, ms, and at least this far. */
@@ -198,6 +209,27 @@ const SNAP = {
   /** The start of all that, when the rest of it was a blur. */
   launch: { climb: 0.4, turn: 0.15 },
 };
+/**
+ * An arm going up, pumping or pushing at the camera shortens a hand too, but the fingers go on
+ * pointing the same way. In a flick they come over the front, by at least this much `over`,
+ * within this long, ms. On recorded shots that's true of 9 flicks in 10 or more, and of 1 arm
+ * move in 10 or fewer.
+ */
+const FLICKED = { by: 0.9, within: 400 };
+/** For kids: half a flick will do. As in `FOLD.shooting`, `SNAP.rising` and `FLICKED`. */
+const EASY = {
+  fold: { down: 0.85, by: 0.35, driven: { down: 0.95, by: 0.3 }, wristDrop: 0.7 },
+  fall: 0.3,
+  swing: 0.35,
+  flicked: 0.45,
+};
+/**
+ * A hand that vanishes on its way up may have flicked, or only blurred or slipped out of the
+ * picture. Then it's soon back, and open. Give it this long, ms.
+ */
+const VANISHED = 230;
+/** Longer than this, ms, and we've no idea what it's doing. */
+const UNSEEN = 700;
 
 /** The shooting end of an arm at one moment. See `FoldDetector.update`. */
 interface Look {
@@ -206,6 +238,8 @@ interface Look {
   knuckles: number;
   wrist: number;
   size: number;
+  /** How far the fingertips are out in front of the wrist, as in `inFront`. */
+  front: number;
 }
 
 /**
@@ -223,6 +257,8 @@ type Role = 'either' | 'shooting' | 'guide';
  * the arms alone never fire, however fast they move.
  */
 export class FoldDetector {
+  /** Junior mode: see `EASY`. */
+  easy = false;
   private samples: Look[] = [];
   private foldedAt = -1;
 
@@ -241,23 +277,25 @@ export class FoldDetector {
     knuckles: number,
     wrist: number,
     size: number,
+    front: number,
     driving = false,
     back = false,
     role: Role = 'either'
   ): Flick | null {
     this.samples = this.samples.filter((s) => t - s.t <= FOLD.within);
-    this.samples.push({ t, reach, knuckles, wrist, size });
+    this.samples.push({ t, reach, knuckles, wrist, size, front });
     if (this.foldedAt < 0) {
       const snapped = role !== 'guide' && this.snapped(driving, role);
       // Leaning back under the ball lowers the fingers too. That's loading, not shooting.
       if (back && !snapped) return null;
       // Guide hands get dragged along by the arm next to them, so for those only a full fold will do.
-      const eager = role === 'shooting' ? FOLD.shooting : FOLD;
+      const eager = role === 'guide' ? FOLD : this.easy ? EASY.fold : role === 'shooting' ? FOLD.shooting : FOLD;
       const { down, by } = driving && role !== 'guide' ? eager.driven : eager;
       // Hidden under the ball until now, and already folded: only a release does that.
       const revealed =
         driving && role !== 'guide' && reach <= 0 && this.samples[0].reach <= FOLD.down && t - this.samples[0].t >= 30;
       if (!snapped && !revealed && !this.dropped(down, by, eager.wristDrop)) return null;
+      if (!this.swung()) return null;
       this.foldedAt = t;
     }
     return t - this.foldedAt >= FOLD.finish ? this.take() : null;
@@ -268,13 +306,13 @@ export class FoldDetector {
    * So can flying out of the top of the picture with the arm behind it. A guide hand just
    * slips off the ball or behind it.
    */
-  lost(role: Role = 'either', driving = false): Flick | null {
+  lost(gone: number, role: Role = 'either', driving = false, held = true): Flick | null {
     if (this.foldedAt >= 0) return this.take();
     // Still folded from the last shot, it hasn't started on this one.
     if (role === 'guide' || !this.samples.some((s) => s.reach >= SNAP.open)) return null;
-    return this.dropped(1, 0.4) || (driving && this.climbing()) || (role === 'shooting' && this.launched())
-      ? this.take()
-      : null;
+    if (this.dropped(1, 0.4) && this.swung()) return this.take();
+    if (gone < VANISHED || !held) return null;
+    return (driving && this.climbing()) || (role === 'shooting' && this.launched()) ? this.take() : null;
   }
 
   /** A flick, going by how suddenly the hand changed rather than by where it ended up. */
@@ -291,7 +329,8 @@ export class FoldDetector {
       return fall >= enough && top.knuckles - now.knuckles >= knuckles && !sunk && this.forwards();
     }
     const low = recent.reduce((a, b) => (b.reach < a.reach ? b : a));
-    const { fall: enough, swing, from, back } = SNAP.rising;
+    const { from, back } = SNAP.rising;
+    const { fall: enough, swing } = this.easy ? EASY : SNAP.rising;
     // From leaning back, that is. Fingers that were tipped forwards are only straightening up,
     // and a hand that was folded right over is coming back from the last shot.
     const leant =
@@ -311,6 +350,14 @@ export class FoldDetector {
     const top = this.samples.reduce((a, b) => (b.reach > a.reach ? b : a));
     const way = this.samples.filter((s) => s.t > top.t && s.knuckles > 0.4 && s.knuckles < 0.85);
     return way.reduce((sum, s) => sum + lean(s), lean(now)) < 0;
+  }
+
+  /** The fingers have come over forwards, wherever the arm took the hand meanwhile. */
+  private swung(): boolean {
+    const now = this.samples[this.samples.length - 1];
+    const over = (s: Look) => s.front - lean(s);
+    const enough = this.easy ? EASY.flicked : FLICKED.by;
+    return this.samples.some((s) => now.t - s.t <= FLICKED.within && over(now) - over(s) >= enough);
   }
 
   /** The hand is on its way up. */
@@ -428,7 +475,7 @@ export class HandReader {
   /** The edge of the picture this hand is slipping past. */
   edge: Edge | null = null;
   private votes = 0;
-  private readonly fold = new FoldDetector();
+  readonly fold = new FoldDetector();
 
   constructor(side: 'left' | 'right') {
     this.side = side;
@@ -440,10 +487,10 @@ export class HandReader {
   }
 
   /** Not in this frame, and not for a little while. */
-  lost(t: number, role: Role, driving: boolean): Flick | null {
-    if (t - this.seen < 60 || t - this.seen > 400) return null;
+  lost(t: number, role: Role, driving: boolean, held: boolean): Flick | null {
+    if (t - this.seen < 60 || t - this.seen > UNSEEN) return null;
     // If it wasn't, remember what it looked like. A quick flick blurs, and then it's back, folded.
-    return this.fold.lost(role, driving);
+    return this.fold.lost(t - this.seen, role, driving, held);
   }
 
   /** No hand in this frame, but the arm says where its wrist is. */
@@ -479,7 +526,17 @@ export class HandReader {
     this.upright = Math.max(-1, Math.min(1, height / 1.6));
     this.cocked = cocked(frame.world);
     this.clear = height >= 0.6 || this.cocked;
-    this.shot = this.fold.update(t, height, knuckles, 1 - wrist.y, size, driving, this.cocked, role);
+    this.shot = this.fold.update(
+      t,
+      height,
+      knuckles,
+      1 - wrist.y,
+      size,
+      inFront(frame, aspect),
+      driving,
+      this.cocked,
+      role
+    );
     this.edge = edgeOf(image);
   }
 }
@@ -543,8 +600,6 @@ export class PairReader {
     { x: 0, y: 0 },
   ];
   private seen = -Infinity;
-  /** Since when each arm has been straight with its hand out of sight. */
-  private readonly blind = [Infinity, Infinity];
   private heldSince = -Infinity;
   private shotAt = -Infinity;
   /** How far each elbow was bent before the last shot. */
@@ -554,11 +609,20 @@ export class PairReader {
   private streak: { hand: 0 | 1; shots: number } = { hand: 1, shots: 0 };
   /** Left or right by the look of it: how sure we are, below 0 for left. */
   private looks = 0;
+  /** The player told us which hand it is, so stop working it out. */
+  private picked = false;
 
   /** `solo`: one hand shoots by itself, because the other one is holding the phone. */
   constructor(private readonly solo = false) {
     this.arms.solo = solo;
   }
+
+  /** Junior mode: half a flick counts, and so does pushing the ball at the hoop. */
+  set easy(on: boolean) {
+    this.pushes = on;
+    for (const hand of this.hands) hand.fold.easy = on;
+  }
+  private pushes = false;
 
   /**
    * Which slot a hand that's by itself belongs in. Where it is in the picture says
@@ -566,6 +630,7 @@ export class PairReader {
    * after a couple of seconds this follows.
    */
   place(frame: HandFrame, aspect: number): 0 | 1 {
+    if (this.picked && this.shooting !== null) return this.shooting;
     // Edge on or folded over, left and right look much the same.
     if (reach(frame.image, palmOf(frame.image, aspect).size) > 1)
       this.looks = Math.max(-SURE, Math.min(SURE, this.looks + this.sideOf(frame, aspect)));
@@ -598,6 +663,15 @@ export class PairReader {
   forget() {
     this.shooting = null;
     this.looks = 0;
+    this.picked = false;
+  }
+
+  /** The player says which hand they shoot with. That beats anything we'd learn from watching. */
+  pick(t: number, hand: 0 | 1) {
+    this.shooting = hand;
+    this.picked = true;
+    // Whatever either hand was halfway through was for its old job.
+    this.took(t);
   }
 
   /** The hand this player shoots with, or null until we know. */
@@ -640,7 +714,7 @@ export class PairReader {
   /** Learns from who shot. Somebody may have skipped the tutorial, or changed hands. */
   private credit(hand: 0 | 1) {
     this.streak = { hand, shots: this.streak.hand === hand ? this.streak.shots + 1 : 1 };
-    if (this.streak.shots >= CONVINCED && this.shooting !== hand) this.shooting = hand;
+    if (!this.picked && this.streak.shots >= CONVINCED && this.shooting !== hand) this.shooting = hand;
   }
 
   /** Learns how far apart this player holds a ball. */
@@ -706,19 +780,23 @@ export class PairReader {
           hand.follow(t, arm);
           visible |= i + 1;
         }
-        // Some hands can't be made out behind a ball. Then a full drive of the arm has to do.
-        const pushed = arm.driving(t) && arm.raised && t - hand.seen > 250;
-        if (!pushed || this.role(i) === 'guide') this.blind[i] = Infinity;
-        else if (this.blind[i] === Infinity) this.blind[i] = t;
-        return hand.lost(t, this.role(i), arm.driving(t)) ?? (t - this.blind[i] > 150 ? { speed: NaN } : null);
+        const held = !arm.visible(t) || arm.held(t);
+        const flick = hand.lost(t, this.role(i), arm.driving(t), held);
+        if (flick || !this.solo) return flick;
+        // So close to a phone, a hand can blur away before its arm even starts to drive.
+        const away = t - hand.seen;
+        return away > VANISHED && away < UNSEEN && arm.raised && held && arm.driving(t) ? { speed: NaN } : null;
       }
-      this.blind[i] = Infinity;
       hand.read(frame, aspect, arm.driving(t), this.role(i));
       visible |= i + 1;
       return hand.shot;
     });
     // The jolt of taking the ball isn't a shot.
     const settled = t - this.heldSince >= 250 && t - this.shotAt >= BREAK;
+    if (this.pushes)
+      this.arms.each.forEach((arm, i) => {
+        if (this.role(i) !== 'guide' && arm.pushed(t)) shots[i] ??= { speed: NaN };
+      });
     const release = holding && settled ? this.release(t, shots) : null;
     if (release) {
       result.shot = release.shot;
@@ -787,9 +865,12 @@ export class FrameGuard {
   }
 }
 
+/** Closer together than this, in frame widths, and it's hard to say which hand is further left. */
+const CROSSED = 0.05;
+
 /**
  * Decides which tracked hand is which from one frame to the next. MediaPipe
- * reorders hands freely, so match on position; new hands go to the slot on
+ * reorders hands freely, so match on position. A hand by itself goes to the slot on
  * their own side of the frame (0 = player's left, 1 = right).
  */
 export function assignHands(slots: ({ x: number; y: number } | null)[], palms: Palm[]): number[] {
@@ -801,6 +882,8 @@ export function assignHands(slots: ({ x: number; y: number } | null)[], palms: P
   if (palms.length === 1) return [cost(0, palms[0]) <= cost(1, palms[0]) ? 0 : 1];
   if (palms.length === 0) return [];
   const [a, b] = palms;
+  // Hands round a ball don't cross. This also puts them right for somebody sitting off to one side.
+  if (Math.abs(a.x - b.x) > CROSSED) return a.x < b.x ? [0, 1] : [1, 0];
   return cost(0, a) + cost(1, b) <= cost(1, a) + cost(0, b) ? [0, 1] : [1, 0];
 }
 

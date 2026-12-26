@@ -25,6 +25,10 @@ const ASTRAY = 0.14;
 const GAP = 350;
 /** How far back a bend still counts towards the shot, ms. */
 const LOADED = 900;
+/** An arm is held out once it hasn't bent or straightened more than this, in degrees, for this long, ms. */
+const HELD = { over: 200, within: 7 };
+/** An elbow that opens this many degrees is a push. The arm has to have been up this long before it starts, ms. */
+const PUSH = { by: 46, after: 250 };
 /** Degrees an elbow opens, as measured, once the arm is driving the ball. */
 export const DRIVE = 18;
 
@@ -98,6 +102,10 @@ export function limbOf(arm: ArmFrame, aspect: number, was: Limb | null): Limb {
   };
 }
 
+/** Whether its shoulder and elbow are in the picture, or at most this far out of it. */
+const within = ({ image }: ArmFrame, spare: number) =>
+  image.slice(0, 2).every(({ x, y }) => x > -spare && x < 1 + spare && y < 1 + spare);
+
 export class ArmReader {
   /** The arm itself, for the avatar. */
   limb: Limb | null = null;
@@ -110,26 +118,31 @@ export class ArmReader {
   wristSeen = -Infinity;
   /** The wrist is above the shoulder. */
   raised = false;
-  private samples: { t: number; bend: number }[] = [];
+  /** Since when, ms. */
+  private raisedAt = Infinity;
+  private samples: { t: number; bend: number; real: number }[] = [];
 
-  /** `hand` is where the hand tracker has this wrist, if it does, as in `wrist`. */
-  read(t: number, arm: ArmFrame, aspect: number, hand: { x: number; y: number } | null) {
+  /** `hand` is where the hand tracker has this wrist, if it does, as in `wrist`. False if it isn't this arm. */
+  read(t: number, arm: ArmFrame, aspect: number, hand: { x: number; y: number } | null): boolean {
     const [shoulder, , wrist] = arm.image;
     if (arm.wrist >= VISIBLE) {
       this.wrist = { x: 1 - wrist.x, y: 1 - wrist.y };
       this.wristSeen = t;
-      this.raised = wrist.y < shoulder.y;
+      const raised = wrist.y < shoulder.y;
+      if (raised && !this.raised) this.raisedAt = t;
+      this.raised = raised;
     }
-    const inside = arm.image.slice(0, 2).every(({ x, y }) => x > -0.05 && x < 1.05 && y < 1.05);
-    if (!inside || arm.sure < VISIBLE || arm.wrist < 0.3) return;
+    if (arm.sure < VISIBLE || arm.wrist < 0.3) return false;
     // Two models, one wrist. If they don't agree, this arm is a guess.
-    if (hand && Math.hypot((hand.x - 1 + wrist.x) * aspect, hand.y - 1 + wrist.y) > ASTRAY) return;
+    if (hand && Math.hypot((hand.x - 1 + wrist.x) * aspect, hand.y - 1 + wrist.y) > ASTRAY) return false;
+    if (!within(arm, 0.05)) return true;
     const bend = bendOf(arm, aspect);
     this.limb = limbOf(arm, aspect, t - this.seen > GAP ? null : this.limb);
     this.bend = t - this.seen > GAP ? bend : this.bend + (bend - this.bend) * 0.6;
     this.seen = t;
     this.samples = this.samples.filter((s) => t - s.t <= LOADED);
-    this.samples.push({ t, bend: this.bend });
+    this.samples.push({ t, bend: this.bend, real: this.limb.bend });
+    return true;
   }
 
   /** A new ball: the bend that went into the last one is spent. */
@@ -148,11 +161,69 @@ export class ArmReader {
     return bends.sort((a, b) => b - a)[Math.min(2, bends.length - 1)] ?? null;
   }
 
+  /** Already up, it then straightened: pushing the ball at the hoop, the way small kids shoot. */
+  pushed(t: number): boolean {
+    if (!this.raised || !this.visible(t)) return false;
+    // Not on the way up: many people straighten it a little then. And lifting changes `bend` by itself.
+    const up = this.samples.filter((s) => s.t >= this.raisedAt + PUSH.after).map((s) => s.real);
+    return up.length > 3 && Math.max(...up) - up[up.length - 1] >= PUSH.by;
+  }
+
+  /** It's staying open, as it does after a shot. One that's only pumping folds straight back. */
+  held(t: number): boolean {
+    const recent = this.samples.filter((s) => t - s.t <= HELD.over).map((s) => s.bend);
+    return recent.length > 1 && Math.max(...recent) - Math.min(...recent) <= HELD.within;
+  }
+
   /** The elbow has opened up from its bend: the arm is driving the ball. */
   driving(t: number): boolean {
     const load = this.load(t);
     return load !== null && load - this.bend >= DRIVE;
   }
+}
+
+/** How far a typical camera's lens is from its picture, in picture widths. A phone held upright sees less to the sides. */
+export const lens = (aspect: number) => (aspect > 1 ? 0.75 : 0.85);
+
+/** From shoulder to elbow, in shoulder widths. */
+const UPPER = 0.85;
+/** An upper arm pointing straight up isn't pointing anywhere else. Below the first of these it's ignored. */
+const LEVEL = { none: 0.35, full: 0.65 };
+/** Elbows held at the hoop still point outwards, degrees. */
+const FLARE = { desk: 24, phone: 14 };
+/** Time constants, ms: for where the elbows point, and for how far out they are. */
+const STEER = 130;
+const SETTLE = 1500;
+
+/**
+ * Which way an elbow points as seen from above, in degrees to the player's right of the camera.
+ * The model's own depth is too vague for this. But an upper arm has a known length and starts at
+ * a known distance, so there's only one place along the camera's line of sight an elbow can be.
+ * `level` is 1 when the upper arm is level and 0 when it's upright.
+ */
+export function headingOf(pair: ArmPair, side: 0 | 1, aspect: number): { heading: number; level: number } | null {
+  const far = lens(aspect);
+  const [shoulder, elbow] = pair[side].image;
+  const [a, b] = [pair[0].image[0], pair[1].image[0]];
+  const width = Math.hypot(a.x - b.x, (a.y - b.y) / aspect);
+  if (width < 0.05) return null;
+  const sight = ({ x, y }: Point): V => [(0.5 - x) / far, (0.5 - y) / aspect / far, 1];
+  const from = sight(shoulder).map((n) => (n * far) / width) as V;
+  const to = sight(elbow);
+  const dot = (p: V, q: V) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const along = dot(to, from);
+  const size = dot(to, to);
+  // Two places fit. Elbows round a ball are in front of the shoulders, so take the nearer one.
+  const spare = Math.max(0, along * along - size * (dot(from, from) - UPPER * UPPER));
+  const depth = (along - Math.sqrt(spare)) / size;
+  const [x, , z] = unit([depth * to[0] - from[0], depth * to[1] - from[1], depth * to[2] - from[2]]);
+  return { heading: (Math.atan2(x, -z) * 180) / Math.PI, level: Math.hypot(x, z) };
+}
+
+/** How far to the right of the middle of the picture the player is, in degrees. */
+function bearingOf([left, right]: ArmPair, aspect: number): number {
+  const middle = (left.image[0].x + right.image[0].x) / 2;
+  return (Math.atan2(0.5 - middle, lens(aspect)) * 180) / Math.PI;
 }
 
 /** How much more the shooting arm says about a shot than the guide arm. */
@@ -165,9 +236,47 @@ export class Arms {
   shooting: 0 | 1 | null = null;
   /** The other arm is holding the phone, so it has nothing to say. */
   solo = false;
+  /** Where each elbow points, as `headingOf`, smoothed. */
+  private readonly headings = [
+    { at: 0, t: -Infinity },
+    { at: 0, t: -Infinity },
+  ];
+  private flare = FLARE.desk;
 
   read(t: number, pair: ArmPair | null, aspect: number, hands: ({ x: number; y: number } | null)[]) {
-    if (pair) this.each.forEach((arm, i) => arm.read(t, pair[i], aspect, hands[i]));
+    if (!pair) return;
+    this.each.forEach((arm, i) => {
+      // An elbow just out of the picture is too vague for a bend, but still tells left from right.
+      const known = arm.read(t, pair[i], aspect, hands[i]) && within(pair[i], 0.2);
+      const now = known ? headingOf(pair, i as 0 | 1, aspect) : null;
+      // Players face the hoop on the screen, wherever they sit. And no hand holds a phone quite
+      // square. So go by where the camera is, not by where it's facing.
+      if (now) now.heading += bearingOf(pair, aspect);
+      const trust = now ? Math.min(1, (now.level - LEVEL.none) / (LEVEL.full - LEVEL.none)) : 0;
+      if (!now || trust <= 0) return;
+      const was = this.headings[i];
+      const since = t - was.t;
+      const ease = since > 2 * GAP ? 1 : (1 - Math.exp(-since / STEER)) * trust;
+      this.headings[i] = { at: was.at + (now.heading - was.at) * ease, t };
+    });
+    const [left, right] = this.headings;
+    if (left.t !== t || right.t !== t) return;
+    // How this player holds their elbows, for when only one of them can be seen.
+    const out = Math.max(0, Math.min(60, (right.at - left.at) / 2));
+    this.flare += (out - this.flare) * (1 - Math.exp(-60 / SETTLE));
+  }
+
+  /**
+   * Degrees the elbows point to the player's right. Each one points outwards too, by about as
+   * much as the other, so together they cancel out. Null when neither can be seen.
+   */
+  turn(t: number): number | null {
+    const flare = this.solo ? FLARE.phone : this.flare;
+    const seen = this.headings
+      .map((heading, i) => ({ ...heading, i }))
+      .filter((h) => t - h.t < GAP && (!this.solo || h.i === this.shooting))
+      .map((h) => h.at + (h.i ? -flare : flare));
+    return seen.length ? seen.reduce((a, b) => a + b) / seen.length : null;
   }
 
   private average(of: (arm: ArmReader) => number | null): number | null {
