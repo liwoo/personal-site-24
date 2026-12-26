@@ -148,13 +148,20 @@ export class World {
   private readonly slabs = buildSlabs();
   private carry = 0;
 
-  private readonly radius: number;
-  private readonly drag: number;
+  private spec!: BallSpec;
+  private radius!: number;
+  private drag!: number;
 
   constructor(
     private readonly events: WorldEvents = {},
-    private readonly spec = FULL_BALL
+    spec = FULL_BALL
   ) {
+    this.use(spec);
+  }
+
+  /** Swaps every ball for one like this. */
+  use(spec: BallSpec) {
+    this.spec = spec;
     this.radius = spec.radius;
     this.drag = dragOf(spec);
   }

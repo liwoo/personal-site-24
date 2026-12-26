@@ -55,6 +55,9 @@ export class HandTracker {
   private hands: HandFrame[] = [];
   private arms: ArmPair | null = null;
 
+  /** The hand that shoots, one of those last passed to `onHands`. It stands out in the self-view. */
+  shooter: HandFrame | null = null;
+
   /** How long the last detection took, ms. */
   latency = 0;
   /** Width / height of the camera image. */
@@ -274,12 +277,22 @@ export class HandTracker {
   ) {
     const px = (i: number) => (width - w) / 2 + hand.image[i].x * w;
     const py = (i: number) => (height - h) / 2 + hand.image[i].y * h;
+    const shoots = hand === this.shooter;
+    const bones = () => {
+      ctx.beginPath();
+      for (const chain of BONES) chain.forEach((i, n) => (n ? ctx.lineTo(px(i), py(i)) : ctx.moveTo(px(i), py(i))));
+      ctx.stroke();
+    };
+    ctx.lineJoin = ctx.lineCap = 'round';
+    if (shoots) {
+      ctx.lineWidth = 6 * dpr;
+      ctx.strokeStyle = 'rgb(216 145 33)';
+      bones();
+    }
     ctx.lineWidth = 1.6 * dpr;
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgb(255 219 163 / 0.9)';
-    ctx.beginPath();
-    for (const chain of BONES) chain.forEach((i, n) => (n ? ctx.lineTo(px(i), py(i)) : ctx.moveTo(px(i), py(i))));
-    ctx.stroke();
+    ctx.strokeStyle = shoots ? 'rgb(0 0 0 / 0.85)' : 'rgb(255 219 163 / 0.9)';
+    bones();
+    if (shoots) return;
     ctx.fillStyle = 'rgb(216 145 33)';
     for (let i = 0; i < 21; i++) {
       ctx.beginPath();

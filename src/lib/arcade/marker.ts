@@ -38,7 +38,7 @@ export class Marker {
   /** `onTarget`: metres off centre that still go in. */
   constructor(
     size: number,
-    private readonly onTarget: number
+    public onTarget: number
   ) {
     /** Light on a slightly bigger dark copy, to stand out on the lit sign. */
     const add = (to: THREE.Group, shape: THREE.BufferGeometry, edge: THREE.BufferGeometry) => {

@@ -1,12 +1,13 @@
 /**
- * Aims with the middle finger of the shooting hand, like a coach would tell you to: it leans
- * where the ball should go, and finishes pointing there. No DOM and no scene, so it can be
- * tested with recorded hands.
+ * Aims like a coach would tell you to. The elbows set the direction, the middle finger of the
+ * shooting hand leans it a little further, and it finishes pointing there. No DOM and no scene,
+ * so it can be tested with recorded hands.
  */
+import { lens } from './arms';
 import type { Point } from './gesture';
 
-/** Degrees a finger wanders while its owner thinks it's still. */
-const STEADY = 2;
+/** Degrees arms and fingers wander while their owner thinks they're still. */
+const STEADY = 3;
 /** Metres along the ring's line for each degree past that. */
 const REACH = 0.02;
 /** Metres either side of the ring: just inside the cage. */
@@ -14,6 +15,14 @@ const WIDEST = 0.48;
 /** A shooting hand held straight leans in a little, degrees. In practice we learn how much, give or take `TRUST`. */
 const LEAN_IN = 7;
 const TRUST = 12;
+/** The same for elbows, which are harder to measure. */
+const ELBOWS = 18;
+/** Without any practice, straight is where they point for this long while holding the first ball, ms. */
+const FIRST = 1500;
+/** Turn an arm and its finger seems to lean the other way, by this much of the turn. */
+const SKEW = 0.2;
+/** An elbow that leaves the picture is probably still where it was heading, but not for long, ms. */
+const FADE = 4000;
 /** Time constants, ms: for the marker, and for learning what straight is. */
 const SMOOTH = 90;
 const LEARN = 600;
@@ -48,15 +57,17 @@ export function pointing(image: Point[], aspect: number, size: number): Finger {
   const [knuckle, tip] = [image[9], image[12]];
   const palm = size / aspect;
   // A finger pointing at a lens seems to splay away from the middle of the picture, and one
-  // leaning back towards it. Undo that. The number is a typical lens, in picture widths.
+  // leaning back towards it. Undo that.
   const nearer = Math.min(FINGER, Math.max(-FINGER, (knuckle.z - tip.z) / palm));
-  const zoom = 1 + (nearer * palm) / (aspect > 1 ? 0.75 : 0.85);
+  const zoom = 1 + (nearer * palm) / lens(aspect);
   const across = ((0.5 - tip.x) / zoom - (0.5 - knuckle.x)) / palm;
   const side = (Math.asin(Math.min(1, Math.max(-1, across / FINGER))) * 180) / Math.PI;
   return { side, up: (knuckle.y - tip.y) / size, nearer };
 }
 
-/** Where on the ring's line a finger that's off by this many degrees sends the ball, metres right of the middle. */
+const within = (n: number, middle: number, most: number) => Math.max(middle - most, Math.min(middle + most, n));
+
+/** Where on the ring's line an aim that's off by this many degrees sends the ball, metres right of the middle. */
 const spot = (degrees: number) =>
   Math.sign(degrees) * Math.min(WIDEST, Math.max(0, Math.abs(degrees) - STEADY) * REACH);
 
@@ -67,30 +78,79 @@ export class Aim {
   private straight = 0;
   private seen = -Infinity;
   private recent: { t: number; angle: number; finger: Finger }[] = [];
+  /** Where the elbows point, what's straight for this player, and how it got there. */
+  private arms = 0;
+  private armsUsual = 0;
+  private armsStraight = 0;
+  /** Working out `armsStraight` from the first ball: null once we know. */
+  private first: { sum: number; ms: number } | null = null;
+  private armsSeen = -Infinity;
+  private turns: { t: number; at: number }[] = [];
   private right = true;
   /** `turn` as the last flick began, and where the finger has pointed since. */
   private lead = 0;
   private finishes: number[] = [];
+  private skew = 0;
 
+  /** What practice taught us about each hand's finger, left first. */
+  private readonly taught: (number | null)[] = [null, null];
   private readonly finish: typeof DESK;
 
-  constructor(phone: boolean) {
+  constructor(private readonly phone: boolean) {
     this.finish = phone ? PHONE : DESK;
     this.reset();
   }
 
+  /** For a new player. */
   reset(right = this.right) {
+    this.taught.fill(null);
+    this.change(right);
+    this.restArms();
+  }
+
+  private restArms() {
+    this.arms = this.armsUsual = this.armsStraight = 0;
+    this.armsSeen = -Infinity;
+    this.turns = [];
+    this.first = { sum: 0, ms: 0 };
+  }
+
+  /** The other hand shoots now. It leans the other way, and may have been taught before. */
+  private change(right: boolean) {
     this.right = right;
-    this.angle = this.usual = this.straight = right ? -LEAN_IN : LEAN_IN;
+    this.angle = this.usual = this.straight = this.taught[+right] ?? (right ? -LEAN_IN : LEAN_IN);
     this.seen = -Infinity;
     this.recent = [];
+  }
+
+  /** Where the elbows point, in degrees to the right, or null when they're out of sight. `holding`: with a ball. */
+  elbows(t: number, turn: number | null, holding: boolean) {
+    const since = Math.min(200, t - this.armsSeen);
+    const { first } = this;
+    if (first && holding && turn !== null) {
+      first.sum += turn * since;
+      first.ms += since;
+      this.armsStraight = within(first.sum / first.ms, 0, ELBOWS);
+      if (first.ms >= FIRST) this.first = null;
+    }
+    if (turn === null) this.arms += (this.armsStraight - this.arms) * (1 - Math.exp(-since / FADE));
+    else {
+      this.arms = turn;
+      this.armsUsual += (turn - this.armsUsual) * (1 - Math.exp(-since / LEARN));
+    }
+    this.armsSeen = t;
+    this.turns = this.turns.filter((s) => t - s.t < 2 * FLICK.longest);
+    this.turns.push({ t, at: this.arms });
   }
 
   /** Before a shot. */
   look(t: number, finger: Finger, right: boolean) {
     const now = finger.side;
-    // The other hand leans the other way.
-    if (right !== this.right) this.reset(right);
+    if (right !== this.right) {
+      this.change(right);
+      // Two elbows point where they did whichever hand shoots. On a phone it's another elbow.
+      if (this.phone) this.restArms();
+    }
     const fresh = t - this.seen > 2000;
     // One look after a gap is no better than any other.
     const since = Math.min(70, t - this.seen);
@@ -104,12 +164,19 @@ export class Aim {
   /** The player has been aiming at the hoop just now. */
   settle() {
     const usual = this.right ? -LEAN_IN : LEAN_IN;
-    this.straight = Math.max(usual - TRUST, Math.min(usual + TRUST, this.usual));
+    this.straight = this.taught[+this.right] = within(this.usual, usual, TRUST);
+    this.armsStraight = within(this.armsUsual, 0, ELBOWS);
+    this.first = null;
   }
 
-  /** Degrees the finger leans to the right of straight. */
+  /** Degrees the finger leans to the right of the arm it's on. */
+  get lean(): number {
+    return this.angle - this.straight + (this.arms - this.armsStraight) * SKEW;
+  }
+
+  /** Degrees the whole shot points to the right of straight. */
   get turn(): number {
-    return this.angle - this.straight;
+    return this.lean + this.arms - this.armsStraight;
   }
 
   /** Where that would send the ball, metres to the right of the hoop. */
@@ -130,13 +197,16 @@ export class Aim {
       began = Math.min(t - FLICK.least, last.t - FLICK.lead);
     });
     const before = this.recent.filter((s) => s.t <= began);
-    this.lead = ((before[before.length - 1] ?? this.recent[0])?.angle ?? this.angle) - this.straight;
+    const finger = ((before[before.length - 1] ?? this.recent[0])?.angle ?? this.angle) - this.straight;
+    const arms = ([...this.turns].reverse().find((s) => s.t <= began)?.at ?? this.arms) - this.armsStraight;
+    this.skew = arms * SKEW;
+    this.lead = finger + this.skew + arms;
     this.finishes = [];
   }
 
   /** After it, while the ball leaves: the folded finger. */
   follow({ side }: Finger) {
-    this.finishes.push(side - (this.right ? this.finish.out : -this.finish.out));
+    this.finishes.push(side + this.skew - (this.right ? this.finish.out : -this.finish.out));
   }
 
   /** Where the shot goes: where it was aimed, pulled aside if the finger finished well off straight. */

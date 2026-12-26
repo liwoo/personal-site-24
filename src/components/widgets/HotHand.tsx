@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Check, Flame, Maximize, Minimize, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Flame, Hand, Maximize, Minimize, Volume2, VolumeX, X } from 'lucide-react';
 import { isPhone } from '~/lib/arcade/device';
 import {
   CHARGE_SWEET,
@@ -143,13 +143,13 @@ const TWO_HANDED: Copy = {
     further: 'Further, until your fingers point down',
     faster: 'Quicker, in one snap',
     armUp: 'Keep your arm up as you fold',
-    aim: 'Point your middle finger at the hoop',
+    aim: 'Point elbows and fingers at the hoop',
     bendMore: 'Short. Bend your elbows more',
     bendLess: 'Long. Bend your elbows less',
     soft: 'Short. Snap your wrist faster',
     hard: 'Long. Ease off the wrist',
-    left: 'Went left. Point your middle finger at the hoop',
-    right: 'Went right. Point your middle finger at the hoop',
+    left: 'Went left. Point elbows and fingers at the hoop',
+    right: 'Went right. Point elbows and fingers at the hoop',
     again: 'So close. Go again',
   },
   tips: {
@@ -193,8 +193,11 @@ const ONE_HANDED: Copy = {
     ready: 'Hand back up for the next ball',
     stepBack: 'Hold the phone further away',
     bend: 'Bend your elbow to about a right angle',
+    aim: 'Point elbow and fingers at the hoop',
     bendMore: 'Short. Bend your elbow more',
     bendLess: 'Long. Bend your elbow less',
+    left: 'Went left. Point elbow and fingers at the hoop',
+    right: 'Went right. Point elbow and fingers at the hoop',
   },
   tips: { ...TWO_HANDED.tips, ready: 'Hand back up for the next ball' },
   fixes: { ...TWO_HANDED.fixes, bendMore: 'Bend your elbow more', bendLess: 'Bend your elbow less' },
@@ -249,12 +252,11 @@ const ART_CSS = `
 @media (prefers-reduced-motion:reduce){[class^="hh-"]{animation:none}.hh-still{opacity:1}}
 `;
 
-const AIM_FIX = 'Point your middle finger at the hoop';
-/** In the order they happen, which is also the order to fix them in. */
-const FORM_POINTS: { key: keyof Form; name: string; fix: string }[] = [
+/** In the order they happen, which is also the order to fix them in. The fix for `straight` is `coaching.aim`. */
+const FORM_POINTS: { key: keyof Form; name: string; fix?: string }[] = [
   { key: 'high', name: 'High', fix: 'Let go above your eyes' },
   { key: 'guide', name: 'Guide', fix: 'Keep your other hand up' },
-  { key: 'straight', name: 'Straight', fix: AIM_FIX },
+  { key: 'straight', name: 'Straight' },
   { key: 'follow', name: 'Follow', fix: 'Hold your follow-through' },
 ];
 
@@ -314,8 +316,9 @@ function noteText({ bonus, fix, form, label }: ShotResult, copy: Copy) {
   if (bonus) return bonus === 2 ? 'Perfect form +2' : 'Good form +1';
   if (fix) return copy.fixes[fix];
   if (!form) return '';
-  if (label === 'left' || label === 'right') return AIM_FIX;
-  return pointsOf(form).find(({ key }) => !form[key])?.fix ?? 'Your form was spot on';
+  const missed = pointsOf(form).find(({ key }) => !form[key]);
+  if (label === 'left' || label === 'right' || missed?.key === 'straight') return copy.coaching.aim;
+  return missed?.fix ?? 'Your form was spot on';
 }
 
 export function HotHand(props: Props) {
@@ -343,6 +346,7 @@ function Stage({ poster }: Props) {
   /** Bumped by every play and quit, so a cancelled start can't carry on. */
   const ticketRef = useRef(0);
   const mutedRef = useRef(false);
+  const juniorRef = useRef(false);
 
   const [engine, setEngine] = useState<Engine>('idle');
   const [progress, setProgress] = useState(0);
@@ -350,6 +354,7 @@ function Stage({ poster }: Props) {
   const [pending, setPending] = useState<InputMode | null>(null);
   const [startFailed, setStartFailed] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [junior, setJunior] = useState(false);
   const [fullscreen, setFullscreen] = useState({ supported: false, on: false });
   const [callout, setCallout] = useState<ShotResult | null>(null);
   const [shotLine, setShotLine] = useState('');
@@ -409,6 +414,8 @@ function Stage({ poster }: Props) {
         }
         life.game = game;
         game.setMuted(mutedRef.current);
+        // Here, so it's in place before `play` gets the game: once a round starts it can't change.
+        game.setJunior(juniorRef.current);
         setEngine('ready');
         return game;
       } catch (error) {
@@ -487,6 +494,12 @@ function Stage({ poster }: Props) {
     mutedRef.current = !mutedRef.current;
     setMuted(mutedRef.current);
     lifeRef.current?.game?.setMuted(mutedRef.current);
+  };
+
+  const chooseJunior = (on: boolean) => {
+    juniorRef.current = on;
+    setJunior(on);
+    lifeRef.current?.game?.setJunior(on);
   };
 
   const toggleFullscreen = () => {
@@ -608,12 +621,21 @@ function Stage({ poster }: Props) {
     return () => window.clearTimeout(timer);
   }, [outOfFrame, copy]);
 
+  // A change of shooting hand, pressed or worked out by the game. Its own live region too: a shot
+  // result or a warning is often right behind it. The first pick is the tutorial's to confirm.
+  const shootingHand = state?.shootingHand ?? null;
+  const lastHandRef = useRef(shootingHand);
+  const [handLine, setHandLine] = useState('');
+  useEffect(() => {
+    setHandLine(shootingHand && lastHandRef.current ? `Now shooting with your ${shootingHand} hand.` : '');
+    lastHandRef.current = shootingHand;
+  }, [shootingHand]);
+
   // Tutorial: read out a new step or a new hint. A hint that clears keeps its line,
   // so one that comes and goes is only heard once.
   const tutorial = phase === 'tutorial' ? (state?.tutorial ?? null) : null;
   const step = tutorial?.step;
   const coaching = tutorial?.hint ?? null;
-  const shootingHand = state?.shootingHand ?? null;
   const readStepRef = useRef<Step>();
   const [coachLine, setCoachLine] = useState('');
   useEffect(() => {
@@ -636,13 +658,16 @@ function Stage({ poster }: Props) {
 
   const handPrompt = (state?.hands === 1 && copy.otherHand) || copy.prompt;
 
+  // The 2 modes keep separate bests.
+  const bestName = state?.junior ? 'junior best' : 'best';
+
   let announcement = '';
   if (view === 'loading') announcement = 'Loading the game.';
   else if (view === 'preparing' && cameraOn) announcement = `Camera on. ${handPrompt.title}. ${handPrompt.body}`;
   else if (phase === 'tutorial') announcement = coachLine;
   else if (view === 'live') announcement = phase === 'countdown' ? 'Get ready.' : shotLine;
   else if (view === 'over' && state) {
-    announcement = `Round over. Final score ${state.score}${state.isNewBest ? ', a new best' : ''}. ${state.made} of ${plural(state.attempts, 'shot')}.`;
+    announcement = `Round over. Final score ${state.score}${state.isNewBest ? `, a new ${bestName}` : ''}. ${state.made} of ${plural(state.attempts, 'shot')}.`;
   } else if (cameraError) announcement = `${cameraError.title}. ${cameraError.body}`;
 
   return (
@@ -664,6 +689,7 @@ function Stage({ poster }: Props) {
         data-phase={phase}
         data-mode={mode ?? undefined}
         data-engine={engine}
+        data-junior={state?.junior || undefined}
       >
         <img
           src={poster.src}
@@ -711,7 +737,19 @@ function Stage({ poster }: Props) {
         {state && view === 'live' && phase !== 'tutorial' && <Hud copy={copy} state={state} callout={callout} />}
 
         {busy && (
-          <GameControls>
+          <GameControls
+            below={
+              shootingHand &&
+              mode === 'camera' &&
+              (view === 'live' || view === 'over') && (
+                <HandSwitch
+                  hand={shootingHand}
+                  onSwitch={(hand) => lifeRef.current?.game?.setShootingHand(hand)}
+                  refocus={surfaceRef}
+                />
+              )
+            }
+          >
             {tutorial && tutorial.step !== 'done' && (
               <button
                 type="button"
@@ -788,6 +826,8 @@ function Stage({ poster }: Props) {
             title={cameraError?.title ?? (startFailed ? "The round didn't start" : undefined)}
             body={cameraError?.body ?? (startFailed ? 'Try again, or reload the page.' : undefined)}
           >
+            {/* Not under an error: on a small phone it would push the last button out of view. */}
+            {!cameraError && <LevelChoice junior={junior} onChoose={chooseJunior} />}
             <Actions>
               {cameraError ? (
                 <>
@@ -846,7 +886,11 @@ function Stage({ poster }: Props) {
               {state.score}
             </p>
             <p className="mt-3 text-sm tabular-nums">
-              {state.isNewBest ? <strong className="text-primary">New best</strong> : `Best ${state.best}`}
+              {state.isNewBest ? (
+                <strong className="text-primary">New {bestName}</strong>
+              ) : (
+                `${capitalise(bestName)} ${state.best}`
+              )}
               {` · ${state.made} of ${plural(state.attempts, 'shot')}`}
             </p>
             <Actions>
@@ -874,6 +918,9 @@ function Stage({ poster }: Props) {
         </p>
         <p className="sr-only" role="status" aria-live="polite" data-arcade-warning-status>
           {warningLine}
+        </p>
+        <p className="sr-only" role="status" aria-live="polite" data-arcade-hand-status>
+          {handLine}
         </p>
       </div>
     </div>
@@ -1154,7 +1201,8 @@ function Streak({ streak, multiplier, onFire }: { streak: number; multiplier: nu
       >
         <Flame size={14} fill="currentColor" aria-hidden="true" />
         On fire x{multiplier}
-        <span className="font-normal">· {streak} in a row</span>
+        {/* On the narrowest phones it would run under the hand switch. */}
+        <span className="font-normal max-[359px]:sr-only">· {streak} in a row</span>
       </p>
     );
   }
@@ -1254,8 +1302,11 @@ function Stat({ label, value, urgent = false }: { label: string; value: number; 
   );
 }
 
-/** Keeps Space and Enter on these buttons away from the engine's window listeners. */
-function GameControls({ children }: { children: ReactNode }) {
+/**
+ * Keeps Space and Enter on these buttons away from the engine's window listeners.
+ * `below` gets a row of its own where the score leaves no room for it, and joins the others where there is.
+ */
+function GameControls({ below, children }: { below?: ReactNode; children: ReactNode }) {
   const heldRef = useRef(false);
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== ' ' && e.key !== 'Enter') return;
@@ -1264,8 +1315,13 @@ function GameControls({ children }: { children: ReactNode }) {
     if (e.type === 'keyup') heldRef.current = false;
   };
   return (
-    <div className="absolute right-[var(--hh-r)] top-[var(--hh-t)] z-20 flex gap-2" onKeyDown={onKey} onKeyUp={onKey}>
-      {children}
+    <div
+      className="absolute right-[var(--hh-r)] top-[var(--hh-t)] z-20 flex flex-col items-end gap-2 md:flex-row-reverse group-data-[immersive]:landscape:flex-row-reverse"
+      onKeyDown={onKey}
+      onKeyUp={onKey}
+    >
+      <div className="flex gap-2">{children}</div>
+      {below}
     </div>
   );
 }
@@ -1276,10 +1332,12 @@ interface IconButtonProps {
   onPress: () => void;
   /** Where focus goes after a mouse or touch press, so Space still shoots. Keyboard presses keep it here. */
   refocus?: RefObject<HTMLElement>;
+  /** As wide as what's in it, and dark enough to read: for more than an icon. */
+  wide?: boolean;
   children: ReactNode;
 }
 
-function IconButton({ label, name, onPress, refocus, children }: IconButtonProps) {
+function IconButton({ label, name, onPress, refocus, wide = false, children }: IconButtonProps) {
   const onClick = (e: MouseEvent) => {
     onPress();
     if (e.detail > 0) refocus?.current?.focus({ preventScroll: true });
@@ -1290,11 +1348,42 @@ function IconButton({ label, name, onPress, refocus, children }: IconButtonProps
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`inline-flex h-10 w-10 items-center justify-center transition-colors hover:text-primary ${FOCUS} ${HUD}`}
+      className={`inline-flex h-10 ${wide ? `gap-2 px-2.5 ${OVER_SIGN}` : 'w-10'} items-center justify-center transition-colors hover:text-primary ${FOCUS} ${HUD}`}
       data-arcade-control={name}
     >
       {children}
     </button>
+  );
+}
+
+/** Which hand shoots, and the way to change it. The word says it; the icon's thumb and the self-view agree. */
+function HandSwitch({
+  hand,
+  onSwitch,
+  refocus,
+}: {
+  hand: ShootingHand;
+  onSwitch: Game['setShootingHand'];
+  refocus: RefObject<HTMLElement>;
+}) {
+  const other = hand === 'left' ? 'right' : 'left';
+  return (
+    <IconButton
+      label={`Shoots ${hand}. Switch to your ${other} hand`}
+      onPress={() => onSwitch(other)}
+      refocus={refocus}
+      name="hand"
+      wide
+    >
+      {/* Thumb on the left: a right hand, the way you see it in the self-view. */}
+      <Hand size={18} className={`text-primary ${hand === 'left' ? '-scale-x-100' : ''}`} aria-hidden="true" />
+      {/* As wide as "Right", so the button doesn't jump. */}
+      <span className="min-w-[2.9rem] text-left leading-tight" data-arcade-shooting-hand={hand}>
+        <span className="block text-[0.65rem] uppercase leading-tight tracking-widest">Shoots</span>
+        <span className="block text-sm font-bold leading-tight">{capitalise(hand)}</span>
+      </span>
+      <ArrowLeftRight size={14} aria-hidden="true" />
+    </IconButton>
   );
 }
 
@@ -1328,6 +1417,63 @@ function Panel({ label, title, body, aboveSelfView = false, children }: PanelPro
         {children}
       </div>
     </div>
+  );
+}
+
+const LEVELS = [
+  { name: 'Standard', hint: 'Full size', junior: false },
+  { name: 'Junior', hint: 'Easier, for kids', junior: true },
+];
+
+/** Standard or Junior. The machine behind the panel changes size as you pick. */
+function LevelChoice({ junior, onChoose }: { junior: boolean; onChoose: Game['setJunior'] }) {
+  const name = useId();
+  const juniorRadioRef = useRef<HTMLInputElement>(null);
+
+  // Picked before the page hydrated, or put back by the browser on reload: React didn't hear about it.
+  useEffect(() => {
+    if (juniorRadioRef.current?.checked && !junior) onChoose(true);
+    // Only on mount: after that every change comes through `onChange`.
+    // eslint-disable-next-line
+  }, []);
+
+  return (
+    <fieldset className="mt-4 grid min-w-0 grid-cols-2 gap-2">
+      <legend className="sr-only">Game mode</legend>
+      {LEVELS.map((level) => {
+        const on = level.junior === junior;
+        return (
+          <label key={level.name} className="relative block">
+            {/* Invisible, but as big as the tile: it takes the clicks. */}
+            <input
+              ref={level.junior ? juniorRadioRef : undefined}
+              type="radio"
+              name={name}
+              value={level.name.toLowerCase()}
+              checked={on}
+              onChange={() => onChoose(level.junior)}
+              className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              data-arcade-level={level.name.toLowerCase()}
+            />
+            <span
+              className={`flex h-full min-h-[2.75rem] flex-col items-center justify-center rounded-md border px-1 py-1.5 transition-colors motion-reduce:transition-none peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-black ${on ? 'border-primary bg-[rgb(216_145_33/0.15)]' : 'border-slate-500 peer-hover:bg-[rgb(216_145_33/0.06)]'}`}
+            >
+              <span className={`flex items-center gap-1.5 text-sm font-bold leading-tight ${on ? 'text-primary' : ''}`}>
+                {/* Ticked or empty: the shape says it without the colour. */}
+                <span
+                  className={`h-3.5 w-3.5 border ${on ? 'border-primary bg-primary text-black' : 'border-current'}`}
+                  aria-hidden="true"
+                >
+                  {on && <Check size={12} strokeWidth={4} />}
+                </span>
+                {level.name}
+              </span>
+              <span className="text-xs leading-tight tracking-tight">{level.hint}</span>
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
   );
 }
 

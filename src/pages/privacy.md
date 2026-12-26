@@ -19,7 +19,7 @@ This is my personal website. I'm Jeremiah Chienda, based in the UK, and I'm the 
 ## Cookies and local storage
 
 - **reCAPTCHA** (Google) runs on the contact and newsletter forms to stop spam. It may set cookies and reads browser and device signals to tell people from bots. See [Google's privacy policy](https://policies.google.com/privacy).
-- **Your settings** are kept in your browser's local storage, not sent to me: your cookie choice, light or dark theme, whether Dev Mode is on, and your best score in the arcade game.
+- **Your settings** are kept in your browser's local storage, not sent to me: your cookie choice, light or dark theme, whether Dev Mode is on, and your best scores in the arcade game.
 - **Embedded videos and posts.** A few articles embed YouTube videos or posts from X (Twitter). These load from YouTube and X as soon as you open the article, and those services may set their own cookies.
 
 ## Who else processes your data
