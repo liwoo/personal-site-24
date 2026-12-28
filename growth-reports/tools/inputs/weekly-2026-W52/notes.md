@@ -1,0 +1,11 @@
+## Data notes
+
+- Source: Vercel Web Analytics (project `personal-site-24`, team `liwu-pro`), production only. Visitors are unique within each queried period, so weekly numbers are not the sum of daily numbers.
+- Comparison: W52 (21–27 Dec) vs W51 (14–20 Dec). Prior weeks: W48 (23–29 Nov) 104 visitors / 241 page views; W49 (30 Nov – 6 Dec) 96 / 201; W50 (7–13 Dec) 137 / 352; W51 (14–20 Dec) 79 / 106.
+- Daily W52: Mon 15 / 32, Tue 16 / 18, Wed 12 / 18, Thu 8 / 10, Fri (Christmas) 15 / 22, Sat 4 / 6, Sun 17 / 37 (visitors / page views).
+- Site changes this week (repo default branch): the `/arcade` "Hot Hand" hand-tracked 3D basketball game shipped on 24 Dec (PR #50) with follow-ups #51–#53 through 26 Dec. `/arcade` entered the top pages at 8 visitors / 11 views in its first 4 days.
+- Previous recommendations: no `chienda.com` link appeared in any of the 52 public `@liwucodes` posts/replies on 21–27 Dec (checked via X search), and `t.co` stayed low (4 → 5 visitors). LinkedIn and YouTube remained 0. Google edged up 5 → 6 and ChatGPT returned with 1 visitor; `github.com` sent 2 (new). `/speaking` (6 in W51) dropped out of the top 15 and `/contact` fell 4 → 2, so the speaking/contact CTA has not visibly moved yet. The 19 Dec dependencies thread has not been published as a post; `/why-your-ai-code-fails-to-scale-pt2` drew 4 visitors.
+- X context (public `@liwucodes`, 21–27 Dec): highest reach was non-tech (27 Dec Mazda vs Toyota: 6,181 impressions; 27 Dec Billy Kaunda vs Soldier: 5,205 impressions / 130 likes). Tech posts: 27 Dec "Flutter is still my go-to…" 1,887 impressions; 25 Dec Bible-app quote post 1,604 impressions / 10 bookmarks.
+- Engagement: page views per visitor rose from 1.34 to 1.64. Malawi grew from 8 / 24 to 15 / 37 (2.5 views/visitor), Android from 5 / 6 to 16 / 47, Germany 3 visitors / 14 views. Windows/Chrome desktop with ~1.0–1.2 views/visitor (US, SG, FR, HK) still looks partly automated.
+- Not available: bounce rate (not exposed by the API), UTM sources (needs Web Analytics Plus, HTTP 402), Speed Insights / Core Web Vitals (needs Observability Plus, HTTP 402).
+- "Direct / unknown" = no referrer. "Other" = long tail grouped by Vercel (15 rows requested for pages and referrers, 10 for audience). `governance-house.vercel.app` sent 1 visitor.
