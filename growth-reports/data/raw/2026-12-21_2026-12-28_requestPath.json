@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "query": {
+    "since": "2026-12-21T00:00:00.000Z",
+    "until": "2026-12-28T00:00:00.000Z",
+    "groupBy": [
+      "requestPath"
+    ],
+    "limit": 15
+  },
+  "data": [
+    {
+      "requestPath": "/",
+      "visitors": 51,
+      "pageviews": 61
+    },
+    {
+      "requestPath": "Others",
+      "visitors": 12,
+      "pageviews": 18
+    },
+    {
+      "requestPath": "/about",
+      "visitors": 8,
+      "pageviews": 12
+    },
+    {
+      "requestPath": "/arcade",
+      "visitors": 8,
+      "pageviews": 11
+    },
+    {
+      "requestPath": "/projects/signal",
+      "visitors": 7,
+      "pageviews": 7
+    },
+    {
+      "requestPath": "/blog",
+      "visitors": 6,
+      "pageviews": 7
+    },
+    {
+      "requestPath": "/ai-for-12-million-citizens",
+      "visitors": 4,
+      "pageviews": 4
+    },
+    {
+      "requestPath": "/why-your-ai-code-fails-to-scale-pt2",
+      "visitors": 4,
+      "pageviews": 4
+    },
+    {
+      "requestPath": "/agent-drift",
+      "visitors": 3,
+      "pageviews": 3
+    },
+    {
+      "requestPath": "/skills",
+      "visitors": 3,
+      "pageviews": 3
+    },
+    {
+      "requestPath": "/why-your-ai-code-fails-to-scale",
+      "visitors": 3,
+      "pageviews": 3
+    },
+    {
+      "requestPath": "/7-javascript-alternatives-2021",
+      "visitors": 2,
+      "pageviews": 2
+    },
+    {
+      "requestPath": "/ai-agents-use-cases",
+      "visitors": 2,
+      "pageviews": 2
+    },
+    {
+      "requestPath": "/contact",
+      "visitors": 2,
+      "pageviews": 2
+    },
+    {
+      "requestPath": "/projects/irembo-ai",
+      "visitors": 2,
+      "pageviews": 2
+    },
+    {
+      "requestPath": "/using",
+      "visitors": 2,
+      "pageviews": 2
+    }
+  ]
+}

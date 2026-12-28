@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "query": {
+    "since": "2026-12-21T00:00:00.000Z",
+    "until": "2026-12-28T00:00:00.000Z",
+    "groupBy": [
+      "browserName"
+    ],
+    "limit": 10
+  },
+  "data": [
+    {
+      "browserName": "Chrome",
+      "visitors": 64,
+      "pageviews": 80
+    },
+    {
+      "browserName": "Chrome Mobile",
+      "visitors": 12,
+      "pageviews": 35
+    },
+    {
+      "browserName": "Firefox",
+      "visitors": 2,
+      "pageviews": 8
+    },
+    {
+      "browserName": "Opera",
+      "visitors": 2,
+      "pageviews": 5
+    },
+    {
+      "browserName": "UC Browser",
+      "visitors": 2,
+      "pageviews": 9
+    },
+    {
+      "browserName": "",
+      "visitors": 1,
+      "pageviews": 1
+    },
+    {
+      "browserName": "Chrome Mobile iOS",
+      "visitors": 1,
+      "pageviews": 2
+    },
+    {
+      "browserName": "Chrome Webview",
+      "visitors": 1,
+      "pageviews": 1
+    },
+    {
+      "browserName": "Microsoft Edge",
+      "visitors": 1,
+      "pageviews": 1
+    },
+    {
+      "browserName": "Mobile Safari",
+      "visitors": 1,
+      "pageviews": 1
+    }
+  ]
+}
