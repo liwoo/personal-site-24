@@ -1,0 +1,68 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-12-07T00:00:00.000Z",
+  "until": "2026-12-14T00:00:00.000Z",
+  "groupBy": [
+   "browserName"
+  ],
+  "limit": 10
+ },
+ "data": [
+  {
+   "browserName": "Chrome",
+   "visitors": 80,
+   "pageviews": 144
+  },
+  {
+   "browserName": "Chrome Mobile",
+   "visitors": 18,
+   "pageviews": 86
+  },
+  {
+   "browserName": "Twitter",
+   "visitors": 14,
+   "pageviews": 35
+  },
+  {
+   "browserName": "Firefox",
+   "visitors": 8,
+   "pageviews": 38
+  },
+  {
+   "browserName": "Mobile Safari",
+   "visitors": 6,
+   "pageviews": 19
+  },
+  {
+   "browserName": "Firefox Mobile",
+   "visitors": 4,
+   "pageviews": 15
+  },
+  {
+   "browserName": "Others",
+   "visitors": 3,
+   "pageviews": 11
+  },
+  {
+   "browserName": "",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "browserName": "Chrome Mobile iOS",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "browserName": "Google Search App",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "browserName": "Microsoft Edge",
+   "visitors": 1,
+   "pageviews": 1
+  }
+ ]
+}
