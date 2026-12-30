@@ -1,0 +1,68 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-11-23T00:00:00.000Z",
+  "until": "2026-11-30T00:00:00.000Z",
+  "groupBy": [
+   "country"
+  ],
+  "limit": 10
+ },
+ "data": [
+  {
+   "country": "Others",
+   "visitors": 29,
+   "pageviews": 71
+  },
+  {
+   "country": "MW",
+   "visitors": 22,
+   "pageviews": 42
+  },
+  {
+   "country": "US",
+   "visitors": 15,
+   "pageviews": 47
+  },
+  {
+   "country": "GB",
+   "visitors": 8,
+   "pageviews": 43
+  },
+  {
+   "country": "SG",
+   "visitors": 7,
+   "pageviews": 7
+  },
+  {
+   "country": "BR",
+   "visitors": 6,
+   "pageviews": 6
+  },
+  {
+   "country": "CN",
+   "visitors": 4,
+   "pageviews": 4
+  },
+  {
+   "country": "RW",
+   "visitors": 4,
+   "pageviews": 5
+  },
+  {
+   "country": "ZA",
+   "visitors": 4,
+   "pageviews": 8
+  },
+  {
+   "country": "RU",
+   "visitors": 3,
+   "pageviews": 6
+  },
+  {
+   "country": "CO",
+   "visitors": 2,
+   "pageviews": 2
+  }
+ ]
+}

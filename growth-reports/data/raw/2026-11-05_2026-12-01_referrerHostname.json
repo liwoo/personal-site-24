@@ -1,0 +1,63 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-11-05T00:00:00.000Z",
+  "until": "2026-12-01T00:00:00.000Z",
+  "groupBy": [
+   "referrerHostname"
+  ],
+  "limit": 15
+ },
+ "data": [
+  {
+   "referrerHostname": "",
+   "visitors": 283,
+   "pageviews": 556
+  },
+  {
+   "referrerHostname": "google.com",
+   "visitors": 29,
+   "pageviews": 32
+  },
+  {
+   "referrerHostname": "aocr.org",
+   "visitors": 17,
+   "pageviews": 17
+  },
+  {
+   "referrerHostname": "t.co",
+   "visitors": 14,
+   "pageviews": 16
+  },
+  {
+   "referrerHostname": "youtube.com",
+   "visitors": 4,
+   "pageviews": 5
+  },
+  {
+   "referrerHostname": "personalwebsitedirectory.com",
+   "visitors": 2,
+   "pageviews": 2
+  },
+  {
+   "referrerHostname": "github.com",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "referrerHostname": "linkedin.com",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "referrerHostname": "m.facebook.com",
+   "visitors": 1,
+   "pageviews": 1
+  },
+  {
+   "referrerHostname": "m.youtube.com",
+   "visitors": 1,
+   "pageviews": 1
+  }
+ ]
+}

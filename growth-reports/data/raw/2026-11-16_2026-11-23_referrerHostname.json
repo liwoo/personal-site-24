@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "query": {
+  "since": "2026-11-16T00:00:00.000Z",
+  "until": "2026-11-23T00:00:00.000Z",
+  "groupBy": [
+   "referrerHostname"
+  ],
+  "limit": 15
+ },
+ "data": [
+  {
+   "referrerHostname": "",
+   "visitors": 57,
+   "pageviews": 101
+  },
+  {
+   "referrerHostname": "google.com",
+   "visitors": 11,
+   "pageviews": 12
+  },
+  {
+   "referrerHostname": "t.co",
+   "visitors": 4,
+   "pageviews": 4
+  },
+  {
+   "referrerHostname": "github.com",
+   "visitors": 1,
+   "pageviews": 1
+  }
+ ]
+}
