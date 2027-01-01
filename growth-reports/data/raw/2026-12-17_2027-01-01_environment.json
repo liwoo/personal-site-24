@@ -1,0 +1,1 @@
+{"version":1,"query":{"since":"2026-12-17T00:00:00.000Z","until":"2027-01-01T00:00:00.000Z","groupBy":["environment"],"limit":100},"data":[{"environment":"production","visitors":196,"pageviews":279}]}
