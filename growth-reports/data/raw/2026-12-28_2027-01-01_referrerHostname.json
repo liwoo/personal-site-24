@@ -1,0 +1,1 @@
+{"version":1,"query":{"since":"2026-12-28T00:00:00.000Z","until":"2027-01-01T00:00:00.000Z","groupBy":["referrerHostname"],"limit":15},"data":[{"referrerHostname":"","visitors":65,"pageviews":74},{"referrerHostname":"t.co","visitors":6,"pageviews":7},{"referrerHostname":"google.com","visitors":2,"pageviews":2}]}

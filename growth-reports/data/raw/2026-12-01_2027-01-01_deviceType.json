@@ -1,0 +1,1 @@
+{"version":1,"query":{"since":"2026-12-01T00:00:00.000Z","until":"2027-01-01T00:00:00.000Z","groupBy":["deviceType"],"limit":10},"data":[{"deviceType":"desktop","visitors":352,"pageviews":573},{"deviceType":"mobile","visitors":91,"pageviews":273},{"deviceType":"","visitors":9,"pageviews":9},{"deviceType":"tablet","visitors":3,"pageviews":11}]}
